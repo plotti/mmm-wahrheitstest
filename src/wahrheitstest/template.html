@@ -179,6 +179,18 @@ th { color: var(--lab-ink-2); font-weight: 500; }
 .hits-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .85rem; color: var(--lab-ink-2); margin-top: 8px; }
 .hit.good { background: #3ecf8e; } .hit.mid { background: #f2b84b; } .hit.bad { background: #ff6b5e; }
 @media (max-width: 760px) { .hits { grid-template-columns: 1fr; } }
+.trade { display: grid; gap: 2px; font-size: .88rem; }
+.trade .th, .trade .tr { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr) 4.2em; gap: 12px; align-items: center; padding: 5px 6px; border-radius: 6px; }
+.trade .th { color: var(--lab-ink-2); font-size: .78rem; } .trade .th small { opacity: .7; }
+.trade .th span:last-child, .trade .cost { text-align: right; font-variant-numeric: tabular-nums; }
+.trade .tr span:first-child { color: var(--lab-ink); }
+.trade .tr.rec { background: color-mix(in srgb, var(--p-pulse) 16%, transparent); }
+.trade em { font-style: normal; font: 600 .68rem var(--f-mono); text-transform: uppercase; color: var(--p-pulse); margin-left: 4px; }
+.trade .bar { position: relative; height: 18px; display: flex; align-items: center; }
+.trade .bar i { flex: none; display: block; height: 100%; border-radius: 3px; min-width: 2px; }
+.trade .bar b { margin-left: 6px; font-weight: 600; white-space: nowrap; color: var(--lab-ink); font-variant-numeric: tabular-nums; }
+.trade .cost { color: var(--lab-ink-2); }
+@media (max-width: 520px) { .trade .th, .trade .tr { grid-template-columns: minmax(0, 8.5em) minmax(0, 1fr) 3.6em; gap: 8px; } }
 .verdict { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .verdict > div { border-top: 3px solid; padding-top: 12px; display: grid; gap: 6px; }
 .verdict b { font: 800 2rem/1 var(--f-display); font-variant-numeric: tabular-nums; }
@@ -711,27 +723,18 @@ function renderLab() {
   d3.selectAll("#curves-chart path[stroke-dasharray='5 4']").raise();
   d3.select("#curves-legend").html(PLANS.map(p => `<span><i style="background:${pcol(p)}"></i>Modell aus „${D.designs[p].label}“</span>`).join("") + `<span><i style="background:var(--lab-ink)"></i>Wahrheit (gestrichelt)</span>`);
 
-  { const sel = "#trade-chart", host = d3.select(sel); host.selectAll("*").remove();
-    const pts = D.study.filter(s => s.exp === "C" || s.exp === "E");
-    const w = W(sel), h = 330, m = { t: 12, r: 14, b: 40, l: 48 };
-    const x = d3.scaleLinear().domain([0, 12]).range([m.l, w - m.r]);
-    const y = d3.scaleLinear().domain([0, 420]).range([h - m.b, m.t]);
-    const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", "Genauigkeit gegen Testkosten");
-    svg.append("rect").attr("x", m.l).attr("width", w - m.l - m.r).attr("y", y(30)).attr("height", y(0) - y(30)).attr("fill", css("--lab-ok"));
-    svg.append("g").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - m.l - m.r)).tickFormat(v => v + " %")).call(axisStyle);
-    svg.append("g").attr("transform", `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(6).tickSize(0).tickPadding(8).tickFormat(v => v + " %")).call(g => g.select(".domain").remove());
-    svg.append("text").attr("x", w - m.r).attr("y", h - 4).attr("text-anchor", "end").style("font-size", "11px").text("Testkosten (entgangene Media-Wirkung)");
+  { const keep = ["flat", "random20", "random50", "rotation20", "p52_1", "p52_2", "p52_3", "p52_4", "p52_6", "p26_4", "p13_4"];
+    const pts = keep.map(k => D.study.find(s => s.design === k && (s.exp === "C" || s.exp === "E"))).filter(Boolean)
+      .filter((d, i, a) => a.findIndex(e => e.label === d.label) === i).sort((a, b) => a.err - b.err);
     const pc = { flat: "--p-flat", random: "--p-shift", rotation: "--c-display", pulse: "--p-pulse" };
-    svg.append("g").selectAll("circle").data(pts).join("circle").attr("cx", d => x(Math.min(d.cost, 12))).attr("cy", d => y(Math.min(d.err, 420)))
-      .attr("r", d => 4 + d.sign / 14).attr("fill", d => css(pc[d.pattern])).attr("stroke", css("--lab-surface")).attr("stroke-width", 2)
-      .on("mousemove", (ev, d) => show(ev, `<b>${d.label}</b><br>Fehler ${fmt(d.err)} % · Kosten ${fmt(d.cost, 1)} %<br>Vorzeichen richtig ${fmt(d.sign)} % · falsch gesichert ${fmt(d.false_sure)} %`)).on("mouseleave", hide);
-    const best = REC();
-    svg.append("line").attr("x1", x(best.cost)).attr("x2", x(best.cost)).attr("y1", y(best.err) - 10).attr("y2", y(95)).attr("stroke", css("--lab-ink-2"));
-    svg.append("text").attr("x", x(best.cost)).attr("y", y(95) - 6).attr("text-anchor", "middle").style("font-weight", 600).style("fill", css("--lab-ink")).text("Empfehlung: " + best.label);
-    const flat = study["gleichbleibend"];
-    svg.append("text").attr("x", x(flat.cost) + 12).attr("y", y(flat.err) + 4).text("gleichbleibend");
-    d3.select("#trade-cap").text("Jeder Punkt ist ein Budgetplan, Grösse = wie oft das Vorzeichen stimmt. Grün = Fehler unter 30 %. Pausen (grün) liegen unten, zufällige (orange) und gegenläufige Verschiebungen (rosa) oben.");
+    const best = REC(), CAP = 150;
+    d3.select("#trade-chart").html(`<div class="trade"><div class="th"><span>Budgetplan</span><span>typischer Fehler <small>kürzer ist besser</small></span><span>Kosten</span></div>` +
+      pts.map(d => `<div class="tr${d.label === best.label ? " rec" : ""}"><span>${d.label}${d.label === best.label ? " <em>Empfehlung</em>" : ""}</span>
+        <span class="bar"><i style="width:calc((100% - 5.2em) * ${Math.min(d.err, CAP) / CAP});background:${css(pc[d.pattern])}"></i><b>${fmt(d.err)} %${d.err > CAP ? " →" : ""}</b></span>
+        <span class="cost">${d.cost < 0.05 ? "–" : fmt(d.cost, 1) + " %"}</span></div>`).join("") + `</div>`);
+    d3.select("#trade-cap").text("Fehler: wie weit die geschätzte Kanal-Rendite im Mittel neben der Wahrheit liegt. Kosten: wie viel Media-Wirkung durch Pausen oder Verschiebungen verloren geht. Gesucht ist ein kurzer Balken bei kleinen Kosten.");
   }
+
 
   { const sel = "#years-chart", host = d3.select(sel); host.selectAll("*").remove();
     const b = D.study.filter(s => s.exp === "B"), w = W(sel), h = 330, m = { t: 12, r: 16, b: 40, l: 48 };
