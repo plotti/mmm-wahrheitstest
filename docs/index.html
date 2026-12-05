@@ -167,6 +167,18 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
 th, td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--lab-line); white-space: nowrap; }
 th:first-child, td:first-child { text-align: left; }
 th { color: var(--lab-ink-2); font-weight: 500; }
+.hits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 14px; }
+.hits > div { border-top: 3px solid; padding-top: 12px; display: grid; gap: 12px; align-content: start; }
+.hits .big { font: 800 1.6rem/1.1 var(--f-display); color: var(--lab-ink); }
+.hits .big small { display: block; font: 400 .85rem var(--f-body, inherit); color: var(--lab-ink-2); margin-top: 4px; }
+.hits .row { display: grid; gap: 4px; }
+.hits .row b { font-size: .85rem; color: var(--lab-ink); }
+.hits .dots { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; max-width: 260px; }
+.hit { display: inline-block; width: 100%; aspect-ratio: 1; border-radius: 50%; }
+.hits-legend .hit { width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+.hits-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .85rem; color: var(--lab-ink-2); margin-top: 8px; }
+.hit.good { background: #3ecf8e; } .hit.mid { background: #f2b84b; } .hit.bad { background: #ff6b5e; }
+@media (max-width: 760px) { .hits { grid-template-columns: 1fr; } }
 .verdict { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .verdict > div { border-top: 3px solid; padding-top: 12px; display: grid; gap: 6px; }
 .verdict b { font: 800 2rem/1 var(--f-display); font-variant-numeric: tabular-nums; }
@@ -357,7 +369,9 @@ svg .gl { stroke: var(--grid); }
     <h2>Über alle Durchläufe gerechnet.</h2>
   </div>
 
-  <div class="card"><h3>Ergebnis: Abweichung vom wahren ROI, alle Durchläufe</h3><p class="cap">Jeder Punkt ist ein kompletter Modelllauf. Grünes Band = weniger als 30 % daneben. Werte über ±300 % sind am Rand gesammelt.</p><div id="strip-chart"></div></div>
+  <div class="card"><h3>Wie oft lag das Modell richtig?</h3><p class="cap">Jede Strategie haben wir <span class="seeds"></span> Mal durchgespielt, jedes Mal mit neuem Zufall. Jeder Punkt ist eine Schätzung: die Rendite eines Kanals in einem Durchlauf, verglichen mit der Wahrheit.</p>
+    <div class="hits-legend"><span><i class="hit good"></i>nah dran (höchstens 30 % daneben)</span><span><i class="hit mid"></i>grob richtig (30–100 % daneben)</span><span><i class="hit bad"></i>unbrauchbar (mehr als doppelt so hoch oder falsches Vorzeichen)</span></div>
+    <div class="hits" id="hits"></div></div>
 
   <div class="verdict" id="verdict"></div>
 
@@ -654,9 +668,19 @@ function renderLab() {
     });
   }
 
-  const rows = [];
-  AO.forEach(k => PLANS.forEach(p => rows.push({ label: `${CH[k].label} · ${p === "flat" ? "gleich" : p === "shifted" ? "±20 %" : "Pausen"}`, color: pcol(p), values: D.designs[p].runs[k].err.map(e => ({ err: e, ch: k })) })));
-  strip("#strip-chart", rows, { rowH: 40, lab: true, l: 132, label: "Abweichung vom wahren ROI je Kanal und Plan" });
+  d3.selectAll(".seeds").text(D.seeds);
+  { const cls = e => Math.abs(e) <= 30 ? "good" : Math.abs(e) <= 100 ? "mid" : "bad";
+    const txt = e => e < -100 ? "falsches Vorzeichen" : `${e > 0 ? "+" : ""}${fmt(e)} % daneben`;
+    d3.select("#hits").html(PLANS.map(p => {
+      const all = AO.flatMap(k => D.designs[p].runs[k].err), n = all.length;
+      const good = all.filter(e => cls(e) === "good").length, bad = all.filter(e => cls(e) === "bad").length;
+      return `<div style="border-color:${pcol(p)}"><span class="eyebrow" style="color:${pcol(p)}">${D.designs[p].label}</span>
+        <div class="big">${n - bad} von ${n} brauchbar<small>davon ${good} nah dran · ${bad} unbrauchbar</small></div>` +
+        AO.map(k => `<div class="row"><b>${CH[k].label}</b><div class="dots">` +
+          D.designs[p].runs[k].err.map((e, i) => `<i class="hit ${cls(e)}" data-t="${CH[k].label}, Durchlauf ${i + 1}: ${txt(e)}"></i>`).join("") + `</div></div>`).join("") + `</div>`;
+    }).join(""));
+    d3.selectAll("#hits .hit").on("mousemove", function (ev) { show(ev, this.dataset.t); }).on("mouseleave", hide);
+  }
 
   d3.select("#verdict").html(PLANS.map(p => { const v = q(p); return `<div style="border-color:${pcol(p)}"><span class="eyebrow">${D.designs[p].label}</span>
     <b>${fmt(v.median_abs_err)} %</b><small>typischer Fehler · Vorzeichen richtig ${fmt(v.sign_ok)} % · fälschlich „gesichert“ ${fmt(v.false_sure)} %</small></div>`; }).join(""));
