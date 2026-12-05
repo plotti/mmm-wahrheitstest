@@ -2,7 +2,8 @@
 
 **Findet ein Marketing Mix Modell die Wahrheit, wenn man sie kennt?**
 
-Live-Seite mit allen Grafiken: **https://plotti.github.io/mmm-wahrheitstest/**
+Live-Seite mit allen Grafiken: **https://plotti.github.io/mmm-wahrheitstest/**  
+Blogbeitrag dazu: https://www.datapeople.ch/blog/2026-12-05-mmm-wahrheitstest/
 
 Wir erzeugen Wochendaten nach einer bekannten Formel (Grundrauschen, Saison, fünf Werbekanäle mit Nachwirkung
 und Sättigung, Zufall), geben sie einem Marketing Mix Modell, ohne ihm die Formel zu verraten, und vergleichen,
