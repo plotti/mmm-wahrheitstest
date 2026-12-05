@@ -66,7 +66,7 @@ print(X.quality(X.robustness(plan, seeds=40)))
 | Datei | Inhalt |
 |---|---|
 | `src/wahrheitstest/truth.py` | die erfundene Wahrheit: Kanäle, Formel, Budgetpläne, Tagesdaten für kleine Budgets |
-| `src/wahrheitstest/mmm.py` | das Modell: geometrischer Adstock, Log-Sättigung, Regression mit t-Werten, Response Curves, Budget-Optimierung |
+| `src/wahrheitstest/mmm.py` | das Modell: geometrischer Adstock, Log-Sättigung, bayesianische Regression mit Posterior, Response Curves, Budget-Optimierung |
 | `src/wahrheitstest/experiments.py` | alle Studien: Pläne, Pausenlänge × Rhythmus, Einführungstempo, ROAS, kleine Budgets |
 | `src/wahrheitstest/site.py`, `template.html` | die Seite in `docs/` (d3, eine Datei) |
 | `results/*.csv` | die Ergebnisse, aus denen die Seite gebaut wird |
@@ -82,8 +82,10 @@ Hill:     a^α / (a^α + K^α)
 ### Das Modell
 
 Bewusst ein einfaches, verbreitetes MMM: pro Kanal `log(1 + s · decay · Adstock(Spend))` mit den
-Nachwirkungs-Werten, die eine Analystin ohne Vorwissen ansetzen würde, Saison als Kontrollvariable, Schätzung mit
-kleinsten Quadraten. Es kennt die Hill-Form der Wahrheit nicht. Die Fehler entstehen also so, wie sie auch in
+Nachwirkungs-Werten, die eine Analystin ohne Vorwissen ansetzen würde, Saison als Kontrollvariable. Geschätzt wird
+bayesianisch (konjugiertes Normalmodell): Jeder Kanal bekommt einen breiten Prior um null, das Modell weiss also
+nichts über die Wahrheit, und liefert eine Posterior mit Mittelwert und Unsicherheit. Es kennt die Hill-Form der
+Wahrheit nicht. Die Fehler entstehen also so, wie sie auch in
 der Praxis entstehen: durch zu wenig Variation in den Daten und eine Modellform, die die Wirklichkeit nur annähert.
 
 ## Grenzen

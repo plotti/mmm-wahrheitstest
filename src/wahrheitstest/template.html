@@ -136,6 +136,20 @@ section { padding-block: clamp(56px, 8vw, 104px); }
 .formula .t-beta { border-color: var(--t-beta); } .formula .t-sat { border-color: var(--t-sat); }
 .formula .t-ad { border-color: var(--t-ad); } .formula .t-noise { border-color: var(--t-noise); }
 .formula .words { display: block; white-space: normal; font: 400 1rem/1.6 var(--f-body); color: var(--lab-ink-2); margin-top: 12px; max-width: 80ch; }
+.part { margin-top: 56px; }
+.chain { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin-top: 6px; }
+.chain .node { background: var(--lab-bg); border: 1px solid var(--lab-line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 2px; min-width: 0; flex: 1 1 120px; }
+.chain .node b { font: 700 .95rem var(--f-display); color: var(--lab-ink); }
+.chain .node span { font-size: .8rem; color: var(--lab-ink-2); }
+.chain .node .kind { font: 500 .7rem var(--f-mono); text-transform: uppercase; letter-spacing: .08em; }
+.chain .node.given .kind { color: var(--lab-ink-2); } .chain .node.assumed .kind { color: var(--t-sat); } .chain .node.estimated .kind { color: var(--t-ad); }
+.chain .arrow { align-self: center; color: var(--lab-ink-2); font: 700 1.1rem var(--f-display); }
+@media (max-width: 760px) { .chain .arrow { display: none; } }
+.bayes-eq { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font: 600 1rem var(--f-mono); color: var(--lab-ink); }
+.bayes-eq span { background: var(--lab-bg); border: 1px solid var(--lab-line); border-radius: 8px; padding: 6px 10px; }
+.lab .prose p { max-width: 70ch; color: var(--lab-ink-2); }
+.lab .prose p + p { margin-top: 10px; }
+.lab .prose b { color: var(--lab-ink); }
 .anat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 @media (max-width: 860px) { .anat { grid-template-columns: minmax(0, 1fr); } }
 .anat .card { gap: 8px; }
@@ -247,9 +261,9 @@ svg .gl { stroke: var(--grid); }
 
 <section class="lab" id="test"><div class="wrap lab-grid">
   <div class="head" style="margin-bottom:8px">
-    <div class="eyebrow">Der Wahrheitstest</div>
-    <h2>Wir haben die Wahrheit erfunden und geschaut, ob das Modell sie findet.</h2>
-    <p class="lede">Drei Jahre Wochendaten nach einer bekannten Formel. Das Modell bekommt nur Downloads und Spend, nicht die Formel. Dasselbe Jahresbudget wird auf drei Arten geplant, jede Variante läuft <span id="seeds-n"></span> Mal mit neuem Zufall.</p>
+    <div class="eyebrow">Der Wahrheitstest · Teil 1 · Die Wahrheit</div>
+    <h2>Zuerst erfinden wir die Wahrheit.</h2>
+    <p class="lede">Drei Jahre Wochendaten einer erfundenen Marke, erzeugt nach einer Formel, die wir vollständig kennen: wie viel jeder Kanal bringt, wie lange er nachwirkt, wo er sättigt. So können wir später genau nachprüfen, was ein Modell daraus macht.</p>
   </div>
   <div class="formula" role="figure" aria-label="Die erfundene Wahrheit als Formel">Downloads pro Woche = <span class="t t-base" id="f-base"></span> + <span class="t t-season">Saison</span> + Σ<sub>Kanal</sub> <span class="t t-beta">Maximalwirkung</span> × <span class="t t-sat">Sättigung</span>( <span class="t t-ad">Nachwirkung</span>( Spend ) ) + <span class="t t-noise">Zufall</span>
     <span class="words" id="f-words"></span></div>
@@ -278,9 +292,70 @@ svg .gl { stroke: var(--grid); }
   <div class="card"><h3>Steckbrief der fünf Kanäle</h3>
     <p class="cap">Die Parameter, die das Modell herausfinden soll, in Klartext.</p>
     <div class="tw"><table class="profile" id="profile"></table></div></div>
+  <div class="head part" style="margin-bottom:8px">
+    <div class="eyebrow">Teil 2 · Jetzt rät das Modell</div>
+    <h2>Jetzt drehen wir den Spiess um.</h2>
+    <p class="lede">Ab hier vergessen wir den Steckbrief. Das Modell bekommt nur zwei Dinge: den wöchentlichen Spend pro Kanal und die gemessenen Downloads. Daraus soll es herausfinden, was in der Tabelle oben steht. Genau in dieser Lage ist jedes Marketing-Team: Die Wahrheit kennt niemand, man hat nur Spend und Ergebnis.</p>
+  </div>
+
+  <div class="card prose">
+    <h3>Was ist ein Marketing Mix Modell?</h3>
+    <p>Im Grunde eine Regression über die Zeit. Für jede Woche gibt es eine Gleichung: Die Downloads dieser Woche sind das Grundniveau, plus die Saison, plus der Beitrag jedes Kanals. Den Beitrag eines Kanals rechnet das Modell in drei Schritten aus seinem Spend: Erst wird die Nachwirkung der Vorwochen aufaddiert, dann wird gesättigt, damit der zehnte Franken weniger bringt als der erste, und am Schluss wird mit einer Wirkungsstärke multipliziert.</p>
+    <p>Die Wirkungsstärke pro Kanal ist das, was das Modell eigentlich sucht. Aus ihr folgt alles, wofür man ein MMM braucht: wie viele Downloads ein Kanal gebracht hat, was ein Download kostet (die Rendite), und was mit mehr oder weniger Budget passieren würde. Bei <b>104 Wochen</b> und <b>sieben Unbekannten</b> (fünf Kanäle, Grundniveau, Saison) sucht es die Werte, mit denen die Gleichungen am besten aufgehen.</p>
+    <div class="chain" aria-label="Aufbau des Modells">
+      <div class="node given"><span class="kind">gegeben</span><b>Spend</b><span>pro Kanal und Woche</span></div><div class="arrow">→</div>
+      <div class="node assumed"><span class="kind">angenommen</span><b>Nachwirkung</b><span>geometrischer Adstock, Abklingrate geschätzt</span></div><div class="arrow">→</div>
+      <div class="node assumed"><span class="kind">angenommen</span><b>Sättigung</b><span>Logarithmus</span></div><div class="arrow">→</div>
+      <div class="node estimated"><span class="kind">geschätzt</span><b>× Wirkung</b><span>eine Stärke pro Kanal</span></div><div class="arrow">→</div>
+      <div class="node estimated"><span class="kind">geschätzt</span><b>+ Grundniveau + Saison</b><span>was ohne Werbung käme</span></div><div class="arrow">→</div>
+      <div class="node given"><span class="kind">gemessen</span><b>Downloads</b><span>pro Woche</span></div>
+    </div>
+  </div>
+
+  <div class="card prose">
+    <h3>Was das Modell nicht weiss</h3>
+    <p>Ein Modell muss Annahmen treffen, und die stimmen nie ganz. Unseres setzt die Nachwirkung so an, wie eine Analystin das ohne Vorwissen tun würde, und es sättigt mit einem Logarithmus statt mit der S-Kurve der Wahrheit. Das ist Absicht: Genau so entstehen auch in der Praxis Fehler.</p>
+    <div class="tw"><table class="profile" id="assumptions"></table></div>
+  </div>
+
+  <div class="split">
+    <div class="card prose">
+      <h3>Der bayesianische Ansatz</h3>
+      <p>Wir schätzen bayesianisch, wie es auch Googles Meridian und die meisten modernen MMMs tun. Die Idee: Man startet mit einer Vorstellung, wie stark ein Kanal wirken könnte, dem <b>Prior</b>. Dann schaut man, wie gut jede mögliche Wirkung zu den Daten passt, die <b>Likelihood</b>. Beides zusammen ergibt die <b>Posterior</b>: was man nach den Daten über den Kanal glaubt, mit allen Unsicherheiten.</p>
+      <div class="bayes-eq"><span>Prior</span>×<span>Daten</span>→<span>Posterior</span></div>
+      <p>Der grosse Vorteil: Das Modell sagt nicht nur „SEA bringt 17 Downloads pro 1'000 Franken“, sondern auch, wie sicher es sich ist. Ist die Posterior schmal und klar auf einer Seite von null, gilt ein Effekt als <b>gesichert</b>. Ist sie breit, weiss das Modell es nicht, und sagt das auch.</p>
+      <p>In der Praxis steckt man Wissen aus Tests in den Prior, zum Beispiel aus einem Lift-Test bei Meta. Für diesen Test verraten wir dem Modell nichts: Alle Priors sind <b>breit und um null zentriert</b>. Was es findet, muss aus den Daten kommen.</p>
+    </div>
+    <div class="card prose">
+      <h3>Prior und Posterior an einem Beispiel</h3>
+      <p class="cap">SEA mit dem Pausen-Plan aus Teil 3: geschätzte Rendite in Downloads pro CHF 1'000. Der Prior (gestrichelt) ist so breit, dass er praktisch flach ist. Die Daten machen daraus eine schmale Posterior nahe an der Wahrheit.</p>
+      <div id="bayes-demo"></div>
+    </div>
+  </div>
+
+  <div class="card prose">
+    <h3>Wie wir das Raten bewerten</h3>
+    <p>Für jeden Kanal vergleichen wir die geschätzte Rendite mit der wahren aus dem Steckbrief. Drei Zahlen fassen das zusammen: der <b>typische Fehler</b> (wie weit die Schätzung im Mittel daneben liegt, in Prozent der Wahrheit), wie oft das <b>Vorzeichen</b> stimmt (sagt das Modell zumindest richtig, ob ein Kanal hilft), und wie oft es einen Effekt <b>fälschlich als gesichert</b> ausweist. Der letzte Wert ist der gefährlichste, denn dann handelt man mit Überzeugung falsch.</p>
+    <p>Jede Variante rechnen wir <span id="seeds-n"></span> Mal mit neuem Zufall. Eine einzelne glückliche Simulation kann das Ergebnis also nicht tragen.</p>
+  </div>
+
+  <div class="head part" style="margin-bottom:8px">
+    <div class="eyebrow">Teil 3 · Drei Strategien</div>
+    <h2>Wir haben drei Strategien ausprobiert.</h2>
+    <p class="lede">Dasselbe Jahresbudget pro Kanal, nur anders über das Jahr verteilt. TV und OOH laufen in allen drei Varianten in Flights. Es geht um die drei Kanäle, die immer laufen: Social, SEA und Display.</p>
+  </div>
   <div class="plans" id="plans"></div>
 
   <div class="card"><h3>Drei Pläne, gleiches Budget</h3><p class="cap">Wöchentlicher Spend 2024–2025. Nur der Takt ist anders.</p><div id="spend-grid"></div></div>
+
+  <div class="card"><h3>So sicher ist sich das Modell je Strategie</h3>
+    <p class="cap">Posterior der Rendite (Downloads pro CHF 1'000) in einem einzelnen Durchlauf, je Kanal und Strategie. Senkrechter Strich = die Wahrheit aus dem Steckbrief. Je schmaler und näher am Strich, desto besser. Die graue Kurve bei gleichbleibenden Budgets ist so breit, dass sie fast flach am Boden liegt: Das Modell weiss es schlicht nicht.</p>
+    <div id="posteriors"></div><div class="plans" id="post-legend"></div></div>
+
+  <div class="head part" style="margin-bottom:8px">
+    <div class="eyebrow">Teil 4 · Ergebnis</div>
+    <h2>Über alle Durchläufe gerechnet.</h2>
+  </div>
 
   <div class="card"><h3>Ergebnis: Abweichung vom wahren ROI, alle Durchläufe</h3><p class="cap">Jeder Punkt ist ein kompletter Modelllauf. Grünes Band = weniger als 30 % daneben. Werte über ±300 % sind am Rand gesammelt.</p><div id="strip-chart"></div></div>
 
@@ -1015,7 +1090,58 @@ function renderSmall() {
     <div class="warn"><b>Ganz aus schlägt halb aus</b><span>Mit normalem Budget statt doppeltem in den aktiven Wochen dauert es etwa doppelt so lang (${fmt(pa12.total_err)} % nach einem Jahr). Hoch/Tief statt An/Aus und zufällige Budgetstufen sind ungenauer.</span></div>`);
 }
 
-function renderAll() { renderHero(); renderProblem(); renderLab(); renderCalendar(); renderGrid(); renderSpeed(); renderCalc(); renderSmall(); }
+// ---------- part 2/3: model explanation, Bayes demo, posteriors per strategy
+const npdf = (x, mu, sd) => Math.exp(-0.5 * ((x - mu) / sd) ** 2) / (sd * Math.sqrt(2 * Math.PI));
+function renderModelPart() {
+  const fade = d => Math.ceil(Math.log(0.1) / Math.log(1 - d));
+  d3.select("#assumptions").html(`<thead><tr><th>Kanal</th><th>Nachwirkung wahr</th><th>Annahme des Modells</th><th>Sättigung wahr</th><th>Annahme des Modells</th></tr></thead><tbody>` +
+    D.channels.map(c => `<tr><td><span style="color:${ccol(c.key)}">●</span> ${c.label}</td><td>~${fade(c.decay)} Wochen</td><td>~${fade(c.model_decay)} Wochen</td><td>S-Kurve, halb bei CHF ${fmt(c.K * c.decay / 1000)}k/Woche</td><td>Logarithmus</td></tr>`).join("") + `</tbody>`);
+  // Bayes demo: SEA, pause plan
+  { const host = d3.select("#bayes-demo"); host.selectAll("*").remove();
+    const P = D.designs.pulse.posterior.sea, w = W("#bayes-demo"), h = 220, m = { t: 14, r: 14, b: 34, l: 14 };
+    const lo = Math.min(0, P.truth, P.mu - 4 * P.sd) - 4, hi = Math.max(P.truth, P.mu + 4 * P.sd) + 4;
+    const x = d3.scaleLinear().domain([lo, hi]).range([m.l, w - m.r]);
+    const ys = d3.range(lo, hi, (hi - lo) / 200), ymax = npdf(P.mu, P.mu, P.sd);
+    const y = d3.scaleLinear().domain([0, ymax * 1.1]).range([h - m.b, m.t]);
+    const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", "Prior und Posterior der SEA-Rendite");
+    svg.append("g").attr("transform", `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(6).tickSize(0).tickPadding(8)).call(g => g.select(".domain").attr("stroke", css("--lab-line")));
+    // prior: practically flat, drawn exaggerated so it is visible
+    const priorScale = ymax * 0.08 / npdf(0, 0, P.prior_sd);
+    svg.append("path").attr("d", d3.line().x(v => x(v)).y(v => y(npdf(v, 0, P.prior_sd) * priorScale))(ys)).attr("fill", "none").attr("stroke", css("--lab-ink-2")).attr("stroke-width", 2).attr("stroke-dasharray", "5 4");
+    svg.append("path").attr("d", d3.area().x(v => x(v)).y0(y(0)).y1(v => y(npdf(v, P.mu, P.sd))).curve(d3.curveBasis)(ys)).attr("fill", ccol("sea")).attr("opacity", .35);
+    svg.append("path").attr("d", d3.line().x(v => x(v)).y(v => y(npdf(v, P.mu, P.sd))).curve(d3.curveBasis)(ys)).attr("fill", "none").attr("stroke", ccol("sea")).attr("stroke-width", 2.4);
+    svg.append("line").attr("x1", x(P.truth)).attr("x2", x(P.truth)).attr("y1", m.t).attr("y2", h - m.b).attr("stroke", css("--lab-ink")).attr("stroke-width", 2);
+    svg.append("text").attr("x", x(P.truth) + (P.truth < P.mu ? -6 : 6)).attr("text-anchor", P.truth < P.mu ? "end" : "start").attr("y", m.t + 10).style("font-size", "11px").style("fill", css("--lab-ink")).text(`Wahrheit ${fmt(P.truth, 1)}`);
+    svg.append("text").attr("x", x(P.mu) + (P.truth < P.mu ? 8 : -8)).attr("y", y(ymax) + 14).attr("text-anchor", P.truth < P.mu ? "start" : "end").style("font-size", "11px").style("fill", ccol("sea")).text(`Posterior ${fmt(P.mu, 1)} ± ${fmt(P.sd, 1)}`);
+    svg.append("text").attr("x", m.l).attr("y", y(npdf(lo, 0, P.prior_sd) * priorScale) - 6).style("font-size", "11px").text("Prior (überhöht gezeichnet)");
+  }
+  // posteriors per strategy
+  { const host = d3.select("#posteriors"); host.selectAll("*").remove();
+    const keys = D.channels.map(c => c.key), w = W("#posteriors"), cols = w < 560 ? 1 : w < 900 ? 3 : 5, gap = 16;
+    const cw = (w - gap * (cols - 1)) / cols, ch = 150, rows = Math.ceil(keys.length / cols);
+    const svg = host.append("svg").attr("width", w).attr("height", rows * (ch + 30)).attr("role", "img").attr("aria-label", "Posterior der Rendite je Kanal und Strategie");
+    keys.forEach((k, i) => {
+      const gx = (i % cols) * (cw + gap), gy = Math.floor(i / cols) * (ch + 30);
+      const ps = PLANS.map(p => ({ p, ...D.designs[p].posterior[k] })), truth = ps[0].truth;
+      const half = Math.max(4 * d3.max(ps.filter(d => d.p !== "flat"), d => d.sd), 1.5 * Math.abs(truth), 6);
+      const x = d3.scaleLinear().domain([truth - half, truth + half]).range([gx + 6, gx + cw - 6]);
+      const ymax = d3.max(ps, d => npdf(d.mu, d.mu, d.sd));
+      const y = d3.scaleLinear().domain([0, ymax * 1.1]).range([gy + ch, gy + 22]);
+      const xs = d3.range(truth - half, truth + half, half / 100);
+      svg.append("text").attr("x", gx).attr("y", gy + 12).style("font-weight", 600).style("fill", css("--lab-ink")).text(CH[k].label + (CH[k].always_on ? "" : " (Flights)"));
+      svg.append("line").attr("x1", gx + 6).attr("x2", gx + cw - 6).attr("y1", gy + ch).attr("y2", gy + ch).attr("stroke", css("--lab-line"));
+      ps.forEach(d => svg.append("path").attr("d", d3.line().x(v => x(v)).y(v => y(npdf(v, d.mu, d.sd))).curve(d3.curveBasis)(xs))
+        .attr("fill", "none").attr("stroke", pcol(d.p)).attr("stroke-width", d.p === "pulse" ? 2.6 : 2));
+      svg.append("line").attr("x1", x(truth)).attr("x2", x(truth)).attr("y1", gy + 20).attr("y2", gy + ch).attr("stroke", css("--lab-ink")).attr("stroke-width", 1.6);
+      svg.append("text").attr("x", x(truth)).attr("y", gy + ch + 14).attr("text-anchor", "middle").style("font-size", "10px").text(`wahr ${fmt(truth, 1)}`);
+      svg.append("rect").attr("x", gx).attr("y", gy).attr("width", cw).attr("height", ch).attr("fill", "transparent")
+        .on("mousemove", ev => show(ev, `<b>${CH[k].label}</b> · wahr ${fmt(truth, 2)}<br>` + ps.map(d => `${D.designs[d.p].label}: ${fmt(d.mu, 1)} ± ${fmt(d.sd, 1)}`).join("<br>"))).on("mouseleave", hide);
+    });
+    d3.select("#post-legend").html(PLANS.map(p => `<span><i style="background:${pcol(p)}"></i>${D.designs[p].label}</span>`).join("") + `<span><i style="background:var(--lab-ink);width:3px"></i>Wahrheit</span>`);
+  }
+}
+
+function renderAll() { renderHero(); renderProblem(); renderModelPart(); renderLab(); renderCalendar(); renderGrid(); renderSpeed(); renderCalc(); renderSmall(); }
 renderAll();
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(renderAll, 150); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderAll);

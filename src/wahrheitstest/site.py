@@ -43,6 +43,13 @@ def _design(key: str, plan: T.Plan, seeds: int, n_jobs: int) -> dict:
                                      "est": _r(r["curve_est"] / 2, 1)} for r in one}}
     if key == "flat":
         out["predicted"] = _r(fit.predicted(), 1)
+    # posterior of the ROI (downloads per CHF 1'000) for every channel, seed 0
+    out["posterior"] = {}
+    for r in one:
+        ch = r["channel"]
+        k = fit.unit(ch) / fit.spend(ch) * 1000
+        out["posterior"][ch] = {"mu": round(fit.coef[ch] * k, 3), "sd": round(fit.se[ch] * k, 3),
+                                "prior_sd": round(fit.prior[ch][1] * k, 3), "truth": round(r["roi_true"], 3)}
     return out
 
 
@@ -55,6 +62,7 @@ def data(results: Path, seeds: int, n_jobs: int = 4) -> dict:
     for c in T.CHANNELS:
         weeks_on = len(c.flight_months) * 52 / 12 if c.flight_months else 52
         channels.append({"key": c.key, "label": c.label, "always_on": c.flight_months is None, "annual": c.annual,
+                         "model_decay": c.model_decay,
                          "decay": c.decay, "K": c.K, "alpha": c.alpha, "beta": c.beta,
                          "weekly_spend": round(c.annual / weeks_on, 0)})
     plan = PLANS["pulse"]
