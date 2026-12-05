@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MMM-Wahrheitstest</title>
+<meta name="description" content="Findet ein Marketing Mix Modell die Wahrheit, wenn man sie kennt? Simulation mit bekannter Formel: warum gleichbleibende Budgets nicht messbar sind und welche Pausen es braucht.">
+<meta property="og:title" content="Der MMM-Wahrheitstest">
+<meta property="og:description" content="Simulation mit bekannter Wahrheit: wann ein Marketing Mix Modell die Wirkung je Kanal findet, und wann nicht.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: light editorial page; the truth test is one dark "lab" band in the middle, where all demo charts live.
+   Accent = cobalt; the three budget plans keep one colour each across every chart (gleich / ±20 % / Pausen). */
+:root {
+  --bg: #f5f6f3; --surface: #ffffff; --ink: #11161d; --ink-2: #49525e; --ink-3: #7b8591; --line: #dfe2e0; --grid: #eceeec;
+  --accent: #1f5fbf; --accent-ink: #ffffff; --truth: #11161d;
+  --p-flat: #9aa1aa; --p-shift: #eb6834; --p-pulse: #1baf7a; --ok-bg: #e2f2e8; --ok: #0f7b3e; --bad: #c0362c;
+  --lab-bg: #0e141b; --lab-surface: #161e27; --lab-ink: #eef2f6; --lab-ink-2: #a9b4c1; --lab-line: #27323f; --lab-grid: #1d2732; --lab-ok: #14382a;
+  --t-base: #9aa1aa; --t-season: #7fb0ff; --t-ad: #1baf7a; --t-sat: #eda100; --t-beta: #e87ba4; --t-noise: #c9d1da;
+  --c-tv: #3987e5; --c-ooh: #d95926; --c-social: #199e70; --c-sea: #c98500; --c-display: #d55181;
+  --f-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+  --f-body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --radius: 12px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b0f14; --surface: #131a22; --ink: #eef2f6; --ink-2: #b3bdc9; --ink-3: #85909d; --line: #26303b; --grid: #1b232c;
+  --accent: #6aa3ff; --accent-ink: #0b0f14; --truth: #eef2f6; --p-flat: #7d8692; --ok-bg: #14382a; --ok: #5cc98a; --bad: #ff7a6e;
+  --lab-bg: #121a23; --lab-surface: #1a2430; --lab-line: #2c3846; --lab-grid: #222c38; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0b0f14; --surface: #131a22; --ink: #eef2f6; --ink-2: #b3bdc9; --ink-3: #85909d; --line: #26303b; --grid: #1b232c;
+  --accent: #6aa3ff; --accent-ink: #0b0f14; --truth: #eef2f6; --p-flat: #7d8692; --ok-bg: #14382a; --ok: #5cc98a; --bad: #ff7a6e;
+  --lab-bg: #121a23; --lab-surface: #1a2430; --lab-line: #2c3846; --lab-grid: #222c38; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.6 var(--f-body); }
+.wrap { max-width: 1200px; margin: 0 auto; padding-inline: clamp(16px, 4vw, 44px); }
+h1, h2, h3 { font-family: var(--f-display); margin: 0; text-wrap: balance; letter-spacing: -0.015em; }
+h1 { font-size: clamp(2.5rem, 5.4vw, 4.4rem); line-height: .98; font-weight: 800; }
+h2 { font-size: clamp(1.9rem, 3.6vw, 3rem); line-height: 1.04; font-weight: 800; }
+h3 { font-size: 1.2rem; font-weight: 700; line-height: 1.2; }
+p { margin: 0; max-width: 62ch; }
+.eyebrow { font: 500 .76rem/1.2 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.lede { font-size: 1.2rem; color: var(--ink-2); }
+.num { font-variant-numeric: tabular-nums; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+nav.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30; background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+nav.top .wrap { display: flex; align-items: center; gap: 24px; padding-block: 12px; }
+.logo { white-space: nowrap; font: 800 1.15rem var(--f-display); display: flex; align-items: center; gap: 10px; margin-right: auto; color: var(--ink); text-decoration: none; }
+.logo svg { width: 26px; height: 26px; }
+nav.top .links { display: flex; gap: 22px; font-size: .9rem; }
+nav.top .links a { color: var(--ink-2); text-decoration: none; white-space: nowrap; }
+nav.top .links a:hover { color: var(--ink); }
+.btn { display: inline-flex; align-items: center; gap: 8px; font: 600 .95rem var(--f-body); background: var(--accent); color: var(--accent-ink);
+  border: 1px solid var(--accent); border-radius: 999px; padding: 11px 20px; text-decoration: none; cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--ink); }
+@media (max-width: 1080px) { nav.top .links { display: none; } }
+
+/* hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); padding-block: clamp(40px, 7vw, 96px) 40px; align-items: center; }
+.hero .copy { display: grid; gap: 22px; }
+.hero .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+.hero-viz { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; display: grid; gap: 10px; min-width: 0; }
+.hero-viz .cap { font-size: .85rem; color: var(--ink-2); }
+@media (max-width: 920px) { .hero { grid-template-columns: minmax(0, 1fr); } }
+.proof { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; padding-block: 28px 64px; }
+@media (max-width: 980px) { .proof { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.proof div { border-top: 2px solid var(--ink); padding-top: 12px; display: grid; gap: 4px; }
+.proof b { font: 800 clamp(1.8rem, 3.4vw, 2.6rem)/1 var(--f-display); font-variant-numeric: tabular-nums; }
+.proof span { color: var(--ink-2); font-size: .92rem; }
+@media (max-width: 560px) { .proof { grid-template-columns: minmax(0, 1fr); } }
+.takeaways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.takeaways > div { border-top: 3px solid var(--line); padding-top: 12px; display: grid; gap: 6px; }
+.takeaways > div.good { border-color: var(--p-pulse); } .takeaways > div.warn { border-color: var(--bad); }
+.takeaways b { font: 700 1.05rem var(--f-display); } .takeaways span { color: var(--ink-2); font-size: .94rem; }
+@media (max-width: 860px) { .takeaways { grid-template-columns: minmax(0, 1fr); } }
+.calc { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: start; }
+@media (max-width: 900px) { .calc { grid-template-columns: minmax(0, 1fr); } }
+.field { display: grid; gap: 8px; }
+.field label { font-weight: 600; font-size: .95rem; }
+.field .hint { font-size: .84rem; color: var(--ink-3); }
+.field input[type=number] { font: 600 1.1rem var(--f-mono); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); width: 100%; }
+.field input[type=range] { width: 100%; accent-color: var(--accent); }
+.mixopts { display: grid; gap: 8px; }
+.mixopt { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+.mixopt:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.mixopt input { margin-top: 4px; accent-color: var(--accent); }
+.mixopt { font-weight: 400; } .mixopt b { display: block; font-weight: 600; } .mixopt span { color: var(--ink-2); font-size: .86rem; font-weight: 400; }
+.result { display: grid; gap: 18px; }
+.roasline { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.roasline .from { font: 700 2rem var(--f-display); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.roasline .to { font: 800 clamp(2.6rem, 5vw, 3.6rem)/1 var(--f-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.roasline .arrow { font: 700 1.6rem var(--f-display); color: var(--ink-3); }
+.kv2 { display: grid; grid-template-columns: 1fr auto; gap: 8px 18px; font-size: .95rem; border-top: 1px solid var(--line); padding-top: 14px; }
+.kv2 dt { color: var(--ink-2); } .kv2 dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.kv2 dd.pos { color: var(--ok); } .kv2 dd.neg { color: var(--bad); }
+.warnbox { border-left: 3px solid var(--bad); background: color-mix(in srgb, var(--bad) 8%, var(--surface)); border-radius: 0 10px 10px 0; padding: 12px 14px; font-size: .92rem; }
+.milestones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--line); }
+.milestones > div { padding: 18px 18px 6px 0; display: grid; gap: 6px; align-content: start; }
+.milestones .when { font: 600 .8rem var(--f-mono); color: var(--accent); }
+.milestones p { font-size: .93rem; color: var(--ink-2); }
+@media (max-width: 860px) { .milestones { grid-template-columns: minmax(0, 1fr); } }
+
+section { padding-block: clamp(56px, 8vw, 104px); }
+.head { display: grid; gap: 16px; margin-bottom: 36px; }
+.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.card .cap { font-size: .86rem; color: var(--ink-2); }
+
+/* steps */
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; counter-reset: s; border-top: 1px solid var(--line); }
+.steps > div { padding: 24px 22px 8px 0; display: grid; gap: 10px; align-content: start; border-right: 1px solid var(--line); padding-left: 22px; }
+.steps > div:first-child { padding-left: 0; }
+.steps > div:last-child { border-right: 0; }
+.steps .n { font: 500 .8rem var(--f-mono); color: var(--accent); }
+.steps p { font-size: .95rem; color: var(--ink-2); }
+.steps .fact { font: 500 .78rem var(--f-mono); color: var(--ink-3); }
+@media (max-width: 900px) { .steps { grid-template-columns: minmax(0, 1fr); } .steps > div { border-right: 0; border-bottom: 1px solid var(--line); padding-left: 0; } }
+
+/* lab band */
+.lab { background: var(--lab-bg); color: var(--lab-ink); }
+.lab .eyebrow { color: var(--lab-ink-2); }
+.lab .lede, .lab .cap, .lab p.m { color: var(--lab-ink-2); }
+.lab .card { background: var(--lab-surface); border-color: var(--lab-line); }
+.lab svg text { fill: var(--lab-ink-2); }
+.lab svg .gl { stroke: var(--lab-grid); }
+.formula { font: 600 clamp(.95rem, 1.9vw, 1.35rem)/2.1 var(--f-mono); background: var(--lab-surface); border: 1px solid var(--lab-line);
+  border-radius: var(--radius); padding: 22px 24px; }
+.formula .t { padding: 1px 6px; border-radius: 6px; border-bottom: 3px solid; white-space: nowrap; }
+.formula .t-base { border-color: var(--t-base); } .formula .t-season { border-color: var(--t-season); }
+.formula .t-beta { border-color: var(--t-beta); } .formula .t-sat { border-color: var(--t-sat); }
+.formula .t-ad { border-color: var(--t-ad); } .formula .t-noise { border-color: var(--t-noise); }
+.formula .words { display: block; white-space: normal; font: 400 1rem/1.6 var(--f-body); color: var(--lab-ink-2); margin-top: 12px; max-width: 80ch; }
+.anat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+@media (max-width: 860px) { .anat { grid-template-columns: minmax(0, 1fr); } }
+.anat .card { gap: 8px; }
+.anat .badge { font: 600 .78rem var(--f-mono); display: inline-flex; gap: 8px; align-items: center; color: var(--lab-ink); }
+.anat .badge i { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
+.anat .example { font: 400 .92rem/1.5 var(--f-body); color: var(--lab-ink); background: var(--lab-bg); border-radius: 8px; padding: 10px 12px; border-left: 3px solid var(--lab-line); }
+.lab table.profile td, .lab table.profile th { white-space: normal; }
+.lab table.profile td:first-child { white-space: nowrap; font-weight: 600; }
+.plans { display: flex; gap: 18px; flex-wrap: wrap; font-size: .88rem; }
+.plans span { display: inline-flex; align-items: center; gap: 8px; }
+.plans i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.lab-grid { display: grid; gap: 24px; }
+.tw { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: .86rem; }
+th, td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--lab-line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--lab-ink-2); font-weight: 500; }
+.verdict { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.verdict > div { border-top: 3px solid; padding-top: 12px; display: grid; gap: 6px; }
+.verdict b { font: 800 2rem/1 var(--f-display); font-variant-numeric: tabular-nums; }
+.verdict small { color: var(--lab-ink-2); font-size: .88rem; }
+@media (max-width: 760px) { .verdict { grid-template-columns: minmax(0, 1fr); } }
+
+/* calendar */
+.cal-legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: .86rem; color: var(--ink-2); }
+.cal-legend i { width: 14px; height: 10px; border-radius: 2px; display: inline-block; margin-right: 6px; vertical-align: -1px; }
+.rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; margin-top: 8px; }
+.rules div { display: grid; gap: 4px; }
+.rules b { font-weight: 600; }
+.rules span { color: var(--ink-2); font-size: .93rem; }
+@media (max-width: 760px) { .rules { grid-template-columns: minmax(0, 1fr); } }
+
+.features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 900px) { .features { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .features { grid-template-columns: minmax(0, 1fr); } }
+.features .card p { font-size: .94rem; color: var(--ink-2); }
+.tag { font: 500 .72rem var(--f-mono); color: var(--ink-3); text-transform: uppercase; letter-spacing: .08em; }
+
+.research { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 900px) { .research { grid-template-columns: minmax(0, 1fr); } }
+.research .card p { font-size: .94rem; color: var(--ink-2); }
+.research .src { font: .8rem var(--f-mono); color: var(--ink-3); }
+
+.swiss { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+@media (max-width: 860px) { .swiss { grid-template-columns: minmax(0, 1fr); } }
+.swiss ul { margin: 0; padding-left: 1.1em; display: grid; gap: 8px; color: var(--ink-2); }
+
+.cta { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: clamp(28px, 5vw, 56px); display: grid; gap: 18px; justify-items: start; }
+footer { padding-block: 40px; color: var(--ink-3); font-size: .85rem; border-top: 1px solid var(--line); }
+
+svg { display: block; overflow: visible; }
+svg text { fill: var(--ink-2); font: 12px var(--f-body); }
+svg .gl { stroke: var(--grid); }
+.tip { position: fixed; pointer-events: none; z-index: 50; background: var(--ink); color: var(--bg); font-size: .8rem; line-height: 1.4;
+  padding: 8px 10px; border-radius: 8px; max-width: 260px; opacity: 0; transition: opacity .12s; }
+.reveal { opacity: 1; transform: none; transition: opacity .6s, transform .6s; }
+.reveal.pre { opacity: .001; transform: translateY(14px); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } .reveal.pre { opacity: 1; transform: none; } }
+</style>
+
+<nav class="top" aria-label="Hauptnavigation"><div class="wrap">
+  <a class="logo" href="#top"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="6" fill="var(--ink)"/><path d="M6 18 L10 9 L13 15 L16 7 L20 18" fill="none" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>MMM-Wahrheitstest</a>
+  <div class="links"><a href="#test">Wahrheitstest</a><a href="#pausen">Pausen</a><a href="#schnell">Wie schnell?</a><a href="#rechner">ROAS</a><a href="#klein">Kleine Budgets</a><a href="#forschung">Forschung</a><a href="https://github.com/plotti/mmm-wahrheitstest">Code</a></div>
+  <a class="btn" href="#test">Zum Test</a>
+</div></nav>
+
+<main id="top">
+<div class="wrap">
+  <header class="hero">
+    <div class="copy">
+      <div class="eyebrow">Marketing Mix Modelling · Simulation mit bekannter Wahrheit</div>
+      <h1>Wissen, was Werbung bringt. Nicht raten.</h1>
+      <p class="lede">Ein Marketing Mix Modell soll sagen, wie viel jeder Werbekanal bringt. Aber stimmt das, was es sagt? Wir haben Daten nach einer bekannten Formel erfunden und geschaut, wann ein Modell die Wahrheit findet. Ergebnis: Mit gleichbleibenden Budgets fast nie. Mit kurzen, geplanten Pausen fast immer.</p>
+      <div class="ctas"><a class="btn" href="#test">Wahrheitstest ansehen</a><a class="btn ghost" href="#pausen">Zur Pausen-Strategie</a></div>
+    </div>
+    <figure class="hero-viz" style="margin:0">
+      <div class="eyebrow">Wahrheitstest · Social, SEA, Display</div>
+      <div id="hero-chart"></div>
+      <figcaption class="cap" id="hero-cap"></figcaption>
+    </figure>
+  </header>
+  <div class="proof" id="proof"></div>
+</div>
+
+<section id="problem"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">Das Problem</div>
+    <h2>Ein Modell kann perfekt passen und trotzdem falsch liegen.</h2>
+    <p class="lede" id="problem-lede"></p>
+  </div>
+  <div class="split">
+    <div class="card"><h3>So sieht es aus: fast perfekter Fit</h3><p class="cap">Wöchentliche Downloads (Linie) und Modell (gestrichelt), Budgets über zwei Jahre unverändert.</p><div id="fit-chart"></div></div>
+    <div class="card"><h3>Und so liegt es daneben</h3><p class="cap">Rendite je Kanal: wahrer Wert (Raute) gegen Schätzung (Punkt), Downloads pro CHF 1'000.</p><div id="dumbbell-chart"></div></div>
+  </div>
+</div></section>
+
+<section id="so" style="padding-top:0"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">So funktioniert's</div>
+    <h2>Vier Schritte, ein Kreislauf.</h2>
+  </div>
+  <div class="steps">
+    <div><div class="n">01 · Daten</div><h3>Spend und Zielgrösse pro Woche</h3><p>Pro Kanal das ausgegebene Budget, dazu die Zielgrösse (Downloads, Leads, Verkäufe) und bekannte Einflüsse wie Saison oder Aktionen.</p><div class="fact">Mehr braucht ein MMM nicht</div></div>
+    <div><div class="n">02 · Modell</div><h3>Wirkung je Kanal</h3><p>Bayesianische Regression mit Nachwirkung und Sättigung pro Kanal. Jeder Effekt mit Sicherheits-Label: gesichert, Tendenz oder unsicher.</p><div class="fact">Ein Modelllauf in rund 2 Sekunden</div></div>
+    <div><div class="n">03 · Planen</div><h3>Szenarien durchspielen</h3><p>Response Curves zeigen, wo mehr Budget noch wirkt. Der Szenario-Planer verschiebt Budget und rechnet die Wirkung sofort.</p><div class="fact">Optimierung nur über belegte Effekte</div></div>
+    <div><div class="n">04 · Testen</div><h3>Gezielte Pausen</h3><p>Wo das Modell unsicher ist, planen wir kurze, versetzte Pausen. Die nächste Modellrunde misst diese Kanäle dann deutlich genauer.</p><div class="fact" id="fact-cost"></div></div>
+  </div>
+</div></section>
+
+<section class="lab" id="test"><div class="wrap lab-grid">
+  <div class="head" style="margin-bottom:8px">
+    <div class="eyebrow">Der Wahrheitstest</div>
+    <h2>Wir haben die Wahrheit erfunden und geschaut, ob das Modell sie findet.</h2>
+    <p class="lede">Drei Jahre Wochendaten nach einer bekannten Formel. Das Modell bekommt nur Downloads und Spend, nicht die Formel. Dasselbe Jahresbudget wird auf drei Arten geplant, jede Variante läuft <span id="seeds-n"></span> Mal mit neuem Zufall.</p>
+  </div>
+  <div class="formula" role="figure" aria-label="Die erfundene Wahrheit als Formel">Downloads pro Woche = <span class="t t-base" id="f-base"></span> + <span class="t t-season">Saison</span> + Σ<sub>Kanal</sub> <span class="t t-beta">Maximalwirkung</span> × <span class="t t-sat">Sättigung</span>( <span class="t t-ad">Nachwirkung</span>( Spend ) ) + <span class="t t-noise">Zufall</span>
+    <span class="words" id="f-words"></span></div>
+
+  <div class="anat">
+    <div class="card"><span class="badge"><i style="background:var(--t-base)"></i><i style="background:var(--t-season)"></i>Grundrauschen und Saison</span>
+      <h3>Was ohne jede Werbung passiert</h3>
+      <p class="cap" id="a-base-text"></p><div id="a-base"></div></div>
+    <div class="card"><span class="badge"><i style="background:var(--t-ad)"></i>Nachwirkung</span>
+      <h3>Werbung wirkt nach, je Kanal verschieden lang</h3>
+      <p class="cap">Eine einzige Werbewoche, wie viel ihrer Wirkung in den Folgewochen noch übrig ist. TV klingt langsam ab, SEA fast sofort.</p>
+      <div id="a-ad"></div><div class="example" id="a-ad-ex"></div></div>
+    <div class="card"><span class="badge"><i style="background:var(--t-sat)"></i><i style="background:var(--t-beta)"></i>Sättigung und Maximalwirkung</span>
+      <h3>Der zehnte Franken bringt weniger als der erste</h3>
+      <p class="cap">Wirkung pro Woche je nach Wochenbudget, als Anteil der Maximalwirkung. Punkt = heutiges Budget.</p>
+      <div id="a-sat"></div><div class="example" id="a-sat-ex"></div></div>
+    <div class="card"><span class="badge"><i style="background:var(--t-noise)"></i>Zufall</span>
+      <h3>Jede Woche schwankt ein bisschen</h3>
+      <p class="cap" id="a-noise-text"></p><div id="a-noise"></div></div>
+  </div>
+
+  <div class="card"><h3>So setzt sich jede Woche zusammen</h3>
+    <p class="cap">Die erfundene Wahrheit über zwei Jahre: Grundrauschen und Saison (grau) plus die Wirkung jedes Kanals. Punkte = gemessene Downloads inklusive Zufall. Genau diese Punkte und der Spend sind alles, was das Modell zu sehen bekommt.</p>
+    <div id="a-comp"></div><div class="plans" id="comp-legend"></div></div>
+
+  <div class="card"><h3>Steckbrief der fünf Kanäle</h3>
+    <p class="cap">Die Parameter, die das Modell herausfinden soll, in Klartext.</p>
+    <div class="tw"><table class="profile" id="profile"></table></div></div>
+  <div class="plans" id="plans"></div>
+
+  <div class="card"><h3>Drei Pläne, gleiches Budget</h3><p class="cap">Wöchentlicher Spend 2024–2025. Nur der Takt ist anders.</p><div id="spend-grid"></div></div>
+
+  <div class="card"><h3>Ergebnis: Abweichung vom wahren ROI, alle Durchläufe</h3><p class="cap">Jeder Punkt ist ein kompletter Modelllauf. Grünes Band = weniger als 30 % daneben. Werte über ±300 % sind am Rand gesammelt.</p><div id="strip-chart"></div></div>
+
+  <div class="verdict" id="verdict"></div>
+
+  <div class="card"><h3>Response Curves mit Pausen: wahr gegen Modell</h3><p class="cap">Zusätzliche Downloads pro Jahr je Budgethöhe. Gestrichelt: die Wahrheit. Senkrecht: heutiges Budget.</p><div id="curves-chart"></div></div>
+
+  <div class="split">
+    <div class="card"><h3>Genauigkeit gegen Testkosten</h3><p class="cap" id="trade-cap"></p><div id="trade-chart"></div></div>
+    <div class="card"><h3>Mehr Jahre ersetzen keine Variation</h3><p class="cap">ROI-Fehler im Median nach Jahren Modelldaten.</p><div id="years-chart"></div></div>
+  </div>
+  <details class="card"><summary style="cursor:pointer"><h3 style="display:inline">Alle getesteten Pläne anzeigen</h3> <span class="cap" id="study-n"></span></summary><div class="tw" id="study-table" style="margin-top:12px"></div></details>
+</div></section>
+
+<section id="pausen"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">Pausen-Strategie</div>
+    <h2>Kurz aus, versetzt geplant, Budget bleibt gleich.</h2>
+    <p class="lede" id="pause-lede"></p>
+  </div>
+  <div class="card">
+    <div class="cal-legend"><span><i style="background:var(--c-social)"></i>Kanal aktiv</span><span><i style="background:var(--grid);outline:1px dashed var(--ink-3)"></i>geplante Pause</span><span><i style="background:var(--grid)"></i>Flight aus (TV, OOH)</span></div>
+    <div id="calendar" class="tw"></div>
+  </div>
+  <div class="rules">
+    <div><b>Nie zwei Kanäle gleichzeitig aus.</b><span>Sonst kann das Modell die Wirkung nicht trennen. Gegenläufige Verschiebungen (einer hoch, einer runter) sind die häufigste Falle.</span></div>
+    <div><b>4 Wochen, einmal pro Jahr.</b><span>Lang genug, dass die Nachwirkung abklingt. Eine zweite Pause pro Jahr bringt kaum mehr Genauigkeit, kostet aber doppelt.</span></div>
+    <div><b>Budget umverteilen, nicht kürzen.</b><span>Das Jahresbudget bleibt gleich, die Pausenwochen werden auf die übrigen Wochen verteilt.</span></div>
+    <div><b>Mit SEA anfangen.</b><span>Am einfachsten umzusetzen und am umstrittensten: Suchanzeigen holen oft Kunden ab, die ohnehin gekommen wären.</span></div>
+  </div>
+
+  <div class="head" style="margin-top:64px">
+    <div class="eyebrow">Wie lang, wie oft?</div>
+    <h3 style="font-size:clamp(1.5rem,2.6vw,2.1rem)">Die Länge entscheidet, nicht die Häufigkeit.</h3>
+    <p class="lede" id="grid-lede"></p>
+  </div>
+  <div class="card">
+    <p class="cap">Typischer Fehler der Kanal-Rendite je Pausenlänge und Rhythmus (darunter: Testkosten). Grün = genau, rot = ungenau. <b>⚠</b> = das Modell weist oft falsche Effekte als gesichert aus. Umrandet: unsere Empfehlung.</p>
+    <div id="grid-chart" class="tw"></div>
+  </div>
+  <div class="takeaways" style="margin-top:20px">
+    <div class="warn"><b>Unter 3 Wochen bringt wenig</b><span id="tk-short"></span></div>
+    <div class="good"><b>3–6 Wochen pro Jahr reichen</b><span id="tk-sweet"></span></div>
+    <div class="warn"><b>Mehr Pausen kippen</b><span id="tk-many"></span></div>
+  </div>
+</div></section>
+
+<section id="schnell" style="padding-top:0"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">Wie schnell?</div>
+    <h2 id="speed-title">In fünf Monaten austariert.</h2>
+    <p class="lede" id="speed-lede"></p>
+  </div>
+  <div class="split">
+    <div class="card"><h3>Fehler nach Start</h3><p class="cap">Typischer Fehler der Kanal-Rendite (logarithmische Achse), Modell alle paar Wochen neu gerechnet. Grün = gut austariert.</p><div id="speed-err"></div></div>
+    <div class="card"><h3>Richtiges Vorzeichen nach Start</h3><p class="cap">Anteil der Schätzungen, die zumindest richtig sagen, ob ein Kanal hilft oder nicht.</p><div id="speed-sign"></div></div>
+  </div>
+  <div class="card" style="margin-top:24px">
+    <h3>Der Kickstart in den ersten 20 Wochen</h3>
+    <p class="cap">Jeder Always-on-Kanal pausiert einmal 4 Wochen, mit 4 Wochen Abstand dazwischen, damit die Nachwirkung abklingt. Ab dem zweiten Jahr verteilen sich die Pausen über das Jahr.</p>
+    <div id="kick-chart" class="tw"></div>
+  </div>
+  <div class="milestones" id="milestones" style="margin-top:28px"></div>
+</div></section>
+
+<section id="rechner" style="padding-top:0"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">ROAS-Rechner</div>
+    <h2>Was bringt das in Franken?</h2>
+    <p class="lede" id="calc-lede"></p>
+  </div>
+  <div class="calc">
+    <form class="card" id="calc-form" style="gap:20px" onsubmit="return false">
+      <div class="field"><label for="r-budget">Media-Budget pro Jahr</label>
+        <input type="number" id="r-budget" min="100000" max="100000000" step="100000" value="3000000" inputmode="numeric">
+        <input type="range" id="r-budget-range" min="500000" max="20000000" step="100000" value="3000000" aria-label="Media-Budget pro Jahr">
+        <span class="hint" id="r-budget-out"></span></div>
+      <div class="field"><label for="r-roas">Heutiger ROAS</label>
+        <input type="number" id="r-roas" min="0.2" max="20" step="0.1" value="3">
+        <span class="hint">Umsatz (oder Kundenwert) pro investiertem Media-Franken, so wie Sie ihn heute ausweisen.</span></div>
+      <fieldset class="field" style="border:0;padding:0;margin:0"><legend style="font-weight:600;font-size:.95rem;margin-bottom:8px">Wie ist Ihr Mix heute verteilt?</legend>
+        <div class="mixopts">
+          <label class="mixopt"><input type="radio" name="mix" value="0" id="mix-0"><div><b>Gut verteilt</b><span>Budgets werden regelmässig hinterfragt und anhand von Tests verschoben.</span></div></label>
+          <label class="mixopt"><input type="radio" name="mix" value="0.2" id="mix-1" checked><div><b>Typisch</b><span>Die Aufteilung ist über Jahre gewachsen, grosse Kanäle bekommen viel, weil sie immer viel bekommen haben.</span></div></label>
+          <label class="mixopt"><input type="radio" name="mix" value="0.4" id="mix-2"><div><b>Deutlich schief</b><span>Ein bis zwei Kanäle dominieren das Budget, kleinere digitale Kanäle laufen nebenher.</span></div></label>
+        </div></fieldset>
+    </form>
+    <div class="card result" aria-live="polite">
+      <div class="eyebrow">Ergebnis mit Pausen-Modell</div>
+      <div class="roasline"><span class="from" id="r-from"></span><span class="arrow">→</span><span class="to" id="r-to"></span></div>
+      <div class="cap" id="r-to-sub"></div>
+      <dl class="kv2" id="r-kv"></dl>
+      <div class="warnbox" id="r-warn"></div>
+      <p class="cap" id="r-foot"></p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:24px">
+    <h3>Was Umverteilung wirklich bringt</h3>
+    <p class="cap" id="roas-cap"></p>
+    <div id="roas-chart"></div>
+  </div>
+</div></section>
+
+<section id="klein" style="padding-top:0"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">Kleine Budgets</div>
+    <h2>Und mit 40 Franken pro Tag?</h2>
+    <p class="lede" id="small-lede"></p>
+  </div>
+  <div class="card" style="margin-bottom:24px">
+    <h3>Der Wechselplan</h3>
+    <p class="cap">Vier Wochen, dann von vorn. Jede Woche eine andere Kombination, so kann das Modell beide Kanäle trennen.</p>
+    <div id="cycle"></div>
+  </div>
+  <div class="split">
+    <div class="card"><h3>Gesamtwirkung der Werbung</h3><p class="cap">Typischer Fehler der geschätzten Zusatzkunden (Google + Meta zusammen), Kundenzählung mit 10 % Fehler. Logarithmische Achse.</p><div id="small-total"></div></div>
+    <div class="card"><h3>Welcher Kanal ist besser?</h3><p class="cap">Wie oft das Modell den wirklich günstigeren Kanal erkennt. 50 % = Münzwurf. „×2“: aktive Wochen mit doppeltem Budget, „normal“: Pausen sparen Budget.</p><div id="small-rank"></div></div>
+  </div>
+  <div class="takeaways" style="margin-top:20px" id="small-take"></div>
+</div></section>
+
+<section id="forschung" style="padding-top:0"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">Forschung</div>
+    <h2>Nicht unsere Meinung. Stand der Wissenschaft.</h2>
+    <p class="lede">Grosse Feldexperimente und Googles eigene MMM-Forschung kommen zum selben Schluss: Ohne Variation im Budget lässt sich Werbewirkung nicht zuverlässig messen.</p>
+  </div>
+  <div class="research">
+    <div class="card"><div class="src">Google · Chan & Perry, 2017</div><h3>Fünf Modelle, R² 0.98, bis zu 50 % Unterschied</h3><p>Korrelierte Kanäle und kleine Budgetbereiche erlauben viele gleich gut passende Antworten. Empfohlen: Experimente und Simulationen mit bekannter Wahrheit.</p><a href="https://research.google/pubs/challenges-and-opportunities-in-media-mix-modeling/">Zum Paper</a></div>
+    <div class="card"><div class="src">eBay · Econometrica, 2015</div><h3>SEA abgeschaltet: kaum Verlust</h3><p>Brand-Keywords brachten kurzfristig nichts, Non-Brand-Suche im Schnitt negative Rendite, weil vor allem Stammkunden klickten.</p><a href="https://www.nber.org/papers/w20171">Zum Paper</a></div>
+    <div class="card"><div class="src">Facebook · Marketing Science, 2019</div><h3>Beobachtung gegen Experiment</h3><p>Bei 15 grossen Experimenten lagen die üblichen Auswertungsmethoden oft deutlich neben der experimentell gemessenen Wirkung.</p><a href="https://www.kellogg.northwestern.edu/academics-research/research/detail/2019/a-comparison-of-approaches-to-advertising-measurement-evidence-from/">Zum Paper</a></div>
+    <div class="card"><div class="src">Quarterly Journal of Economics, 2015</div><h3>Werbewirkung ist ein schwaches Signal</h3><p>Über 25 Feldexperimente ist das typische Konfidenzintervall des ROI über 100 Prozentpunkte breit.</p><a href="https://ideas.repec.org/a/oup/qjecon/v130y2015i4p1941-1973.html">Zum Paper</a></div>
+    <div class="card"><div class="src">Econometrica, 2021 · 288 Marken</div><h3>Viele Effekte unsicher oder negativ</h3><p>TV-Wirkung ist kleiner als lange angenommen, bei vielen Marken statistisch nicht gesichert.</p><a href="https://econometricsociety.org/publications/econometrica/2021/07/01/tv-advertising-effectiveness-and-profitability-generalizable">Zum Paper</a></div>
+    <div class="card"><div class="src">Google · Meridian</div><h3>Modell plus Experiment</h3><p>Googles Open-Source-MMM kalibriert die Wirkung mit Experimenten. Genau dieses Zusammenspiel bauen wir für Schweizer Verhältnisse.</p><a href="https://developers.google.com/meridian/docs/basics/about-the-project">Zur Dokumentation</a></div>
+  </div>
+</div></section>
+
+<section id="schweiz" style="padding-top:0"><div class="wrap swiss">
+  <div class="head" style="margin:0">
+    <div class="eyebrow">Gerade in der Schweiz</div>
+    <h2>Keine Geo-Tests nötig.</h2>
+    <p class="lede">Internationale Tools setzen auf Regionen-Experimente. In der Schweiz funktioniert das selten: zu wenige, zu unterschiedliche Regionen und nationale Buchungen. Unsere Pausen laufen national und zeitlich versetzt.</p>
+  </div>
+  <ul>
+    <li>Sprachregionen unterscheiden sich zu stark für eine saubere Kontrollgruppe.</li>
+    <li>TV, Kino und OOH werden national oder sprachregional gebucht.</li>
+    <li>Pendler, nationale Medien und Social-Reichweite halten sich nicht an Kantonsgrenzen.</li>
+    <li>Wenige tausend Conversions pro Woche reichen für Regionen-Splits nicht aus.</li>
+    <li>Ergänzend möglich: Lift-Studien direkt in Meta und Google, ohne Regionen.</li>
+  </ul>
+</div></section>
+
+<div class="wrap" style="padding-bottom:80px">
+  <div class="cta">
+    <div class="eyebrow">Selber ausprobieren</div>
+    <h2>Alles offen, alles nachrechenbar.</h2>
+    <p class="lede">Die Wahrheit, das Modell und alle Experimente sind ein kleines Python-Projekt. Ein Befehl rechnet alle Zahlen dieser Seite neu, in etwa einer halben Minute. Eigene Budgetpläne lassen sich in wenigen Zeilen testen.</p>
+    <pre style="margin:0;max-width:100%;justify-self:stretch;font:500 .9rem var(--f-mono);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto">git clone https://github.com/plotti/mmm-wahrheitstest
+cd mmm-wahrheitstest
+uv run wahrheitstest</pre>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="https://github.com/plotti/mmm-wahrheitstest">Code auf GitHub</a><a class="btn ghost" href="https://www.datapeople.ch/blog/">Zum Blogbeitrag</a></div>
+  </div>
+</div>
+</main>
+<footer><div class="wrap">MMM-Wahrheitstest · Thomas Ebermann, <a href="https://www.datapeople.ch">datapeople.ch</a> · Code unter MIT-Lizenz auf <a href="https://github.com/plotti/mmm-wahrheitstest">GitHub</a> · Alle Zahlen stammen aus der Simulation und werden mit <code>uv run wahrheitstest</code> neu erzeugt.</div></footer>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+const D = /*__DATA__*/null;
+const PLANS = ["flat", "shifted", "pulse"];
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const pcol = p => css({ flat: "--p-flat", shifted: "--p-shift", pulse: "--p-pulse" }[p]);
+const ccol = k => css("--c-" + k);
+const nf = d => new Intl.NumberFormat("de-CH", { maximumFractionDigits: d, minimumFractionDigits: d });
+const fmt = (v, d = 0) => v == null || isNaN(v) ? "–" : nf(d).format(v);
+const AO = D.channels.filter(c => c.always_on).map(c => c.key);
+const CH = Object.fromEntries(D.channels.map(c => [c.key, c]));
+const study = Object.fromEntries(D.study.map(s => [s.label, s]));
+const tip = d3.select("#tip");
+const show = (ev, h) => { tip.html(h).style("opacity", 1); const w = tip.node().offsetWidth;
+  tip.style("left", Math.min(ev.clientX + 14, innerWidth - w - 8) + "px").style("top", (ev.clientY + 14) + "px"); };
+const hide = () => tip.style("opacity", 0);
+const W = sel => Math.max(280, d3.select(sel).node().clientWidth);
+const CAP = 300;
+const q = p => D.designs[p].quality;
+const REC = () => study[D.rec], REC_ALT = () => study[D.rec_alt], REC_TWO = () => study[D.rec_two];
+const months = w => Math.round(w / 4.345);
+
+function axisStyle(g) { g.select(".domain").remove(); g.selectAll("line").attr("stroke", "currentColor").attr("opacity", .15); }
+
+// ---------- hero: all estimates of the always-on channels, three plans
+function strip(sel, rows, opts = {}) {
+  const host = d3.select(sel); host.selectAll("*").remove();
+  const w = W(sel), rowH = opts.rowH || 64, m = { t: 6, r: 12, b: 34, l: opts.l ?? 118 };
+  const h = m.t + m.b + rows.length * rowH;
+  const x = d3.scaleLinear().domain([-CAP, CAP]).range([m.l, w - m.r]);
+  const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", opts.label || "Abweichung vom wahren ROI");
+  svg.append("rect").attr("x", x(-30)).attr("width", x(30) - x(-30)).attr("y", m.t).attr("height", h - m.t - m.b).attr("fill", css(opts.lab ? "--lab-ok" : "--ok-bg"));
+  svg.append("g").attr("transform", `translate(0,${h - m.b})`).call(d3.axisBottom(x).tickValues([-300, -200, -100, 0, 100, 200, 300]).tickFormat(v => (v > 0 ? "+" : "") + v + " %").tickSize(-(h - m.t - m.b))).call(axisStyle);
+  svg.append("line").attr("x1", x(0)).attr("x2", x(0)).attr("y1", m.t).attr("y2", h - m.b).attr("stroke", css(opts.lab ? "--lab-ink" : "--truth")).attr("stroke-width", 1.5);
+  svg.append("text").attr("x", x(0) + 6).attr("y", m.t + 12).style("font-size", "11px").text("Wahrheit");
+  rows.forEach((r, i) => {
+    const y0 = m.t + i * rowH + rowH / 2;
+    const med = d3.median(r.values, d => Math.abs(d.err));
+    svg.append("text").attr("x", m.l - 12).attr("y", y0 - 2).attr("text-anchor", "end").style("font-weight", 600).style("fill", css(opts.lab ? "--lab-ink" : "--ink")).text(r.label);
+    svg.append("text").attr("x", m.l - 12).attr("y", y0 + 13).attr("text-anchor", "end").style("font-size", "11px").style("fill", r.color).text(`typ. Fehler ${fmt(r.err ?? med)} %`);
+    const rng = d3.randomLcg(i + 1), jit = () => (rng() - .5) * rowH * .6;
+    svg.append("g").selectAll("circle").data(r.values).join("circle")
+      .attr("cx", d => x(Math.max(-CAP, Math.min(CAP, d.err)))).attr("cy", () => y0 + jit()).attr("r", 4.2)
+      .attr("fill", r.color).attr("fill-opacity", .78).attr("stroke", css(opts.lab ? "--lab-surface" : "--surface")).attr("stroke-width", 1)
+      .on("mousemove", (ev, d) => show(ev, `<b>${r.label}</b>${d.ch ? " · " + CH[d.ch].label : ""}<br>Abweichung: ${d.err > 0 ? "+" : ""}${fmt(d.err)} %${Math.abs(d.err) > CAP ? " (gekappt)" : ""}`)).on("mouseleave", hide);
+  });
+}
+function renderHero() {
+  const rows = PLANS.map(p => ({ label: p === "pulse" ? "Mit Pausen" : D.designs[p].label, color: pcol(p), err: q(p).median_abs_err,
+    values: AO.flatMap(k => D.designs[p].runs[k].err.map(e => ({ err: e, ch: k }))) }));
+  strip("#hero-chart", rows, { l: 128, label: "Abweichung der geschätzten Rendite vom wahren Wert, drei Budgetpläne" });
+  d3.select("#hero-cap").text(`${D.seeds} Modellläufe je Plan, je drei Always-on-Kanäle. Mit gleichbleibenden Budgets streut das Modell wild um die Wahrheit, mit geplanten Pausen trifft es sie.`);
+  const f = q("flat"), p = q("pulse");
+  d3.select("#proof").html(`
+    <div><b>${fmt(f.median_abs_err)} % → ${fmt(p.median_abs_err)} %</b><span>typischer Fehler der Kanal-Rendite, ohne und mit geplanten Pausen</span></div>
+    <div><b>${fmt(p.sign_ok)} %</b><span>der Schätzungen haben mit Pausen das richtige Vorzeichen, ohne nur ${fmt(f.sign_ok)} %</span></div>
+    <div><b>≈ ${fmt(speed().kick.good)} Monate</b><span>bis das Modell gut austariert ist, mit Kickstart-Pausen ab Tag eins</span></div>
+    <div><b>≈ ${fmt(REC().cost, 0)} %</b><span>Testkosten: Media-Wirkung, die durch die Pausen entgeht, bei gleichem Budget</span></div>`);
+  d3.select("#fact-cost").text(`Kosten rund ${fmt(REC().cost, 0)} % der Media-Wirkung`);
+}
+
+// ---------- problem
+function renderProblem() {
+  const d = D.designs.flat, dates = d.weeks.map(s => new Date(s));
+  d3.select("#problem-lede").text(`Mit unveränderten Budgets erklärt das Modell ${fmt(d.r2 * 100)} % der Schwankungen. Die Rendite von Social, SEA und Display schätzt es trotzdem falsch, teils sogar mit falschem Vorzeichen. Das R² merkt davon nichts.`);
+  { const host = d3.select("#fit-chart"); host.selectAll("*").remove();
+    const w = W("#fit-chart"), h = 260, m = { t: 10, r: 10, b: 26, l: 44 };
+    const x = d3.scaleTime().domain(d3.extent(dates)).range([m.l, w - m.r]);
+    const y = d3.scaleLinear().domain([d3.min(d.actual) * .9, d3.max(d.actual) * 1.05]).nice().range([h - m.b, m.t]);
+    const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", "Ist gegen Modell");
+    svg.append("g").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(w - m.l - m.r)).tickFormat(v => fmt(v))).call(axisStyle);
+    svg.append("g").attr("transform", `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(w < 520 ? 3 : 6).tickSize(0).tickPadding(8).tickFormat(d3.timeFormat("%b %y"))).call(g => g.select(".domain").remove());
+    const ln = arr => d3.line().x((_, i) => x(dates[i])).y(v => y(v)).curve(d3.curveMonotoneX)(arr);
+    svg.append("path").attr("d", ln(d.actual)).attr("fill", "none").attr("stroke", css("--ink")).attr("stroke-width", 1.8);
+    svg.append("path").attr("d", ln(d.predicted)).attr("fill", "none").attr("stroke", css("--accent")).attr("stroke-width", 2).attr("stroke-dasharray", "5 3");
+    svg.append("text").attr("x", w - m.r).attr("y", m.t + 12).attr("text-anchor", "end").style("font", "700 13px var(--f-display)").style("fill", css("--ink")).text(`R² ${fmt(d.r2, 2)}`);
+  }
+  { const host = d3.select("#dumbbell-chart"); host.selectAll("*").remove();
+    const rows = d.one_run, w = W("#dumbbell-chart"), rowH = 42, m = { t: 8, r: 16, b: 28, l: 70 }, h = m.t + m.b + rows.length * rowH;
+    const ext = d3.extent(rows.flatMap(r => [r.roi_true, r.roi_est]));
+    const x = d3.scaleLinear().domain([Math.min(0, ext[0]), Math.max(0, ext[1])]).nice().range([m.l, w - m.r]);
+    const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", "Wahrer gegen geschätzten ROI je Kanal");
+    svg.append("g").attr("transform", `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(6).tickSize(-(h - m.t - m.b))).call(axisStyle);
+    svg.append("line").attr("x1", x(0)).attr("x2", x(0)).attr("y1", m.t).attr("y2", h - m.b).attr("stroke", css("--ink-3"));
+    rows.forEach((r, i) => {
+      const y0 = m.t + i * rowH + rowH / 2, c = CH[r.key];
+      svg.append("text").attr("x", m.l - 10).attr("y", y0 + 4).attr("text-anchor", "end").style("fill", css("--ink")).text(c.label);
+      svg.append("line").attr("x1", x(r.roi_true)).attr("x2", x(r.roi_est)).attr("y1", y0).attr("y2", y0).attr("stroke", css("--line")).attr("stroke-width", 4);
+      svg.append("path").attr("d", d3.symbol(d3.symbolDiamond, 90)()).attr("transform", `translate(${x(r.roi_true)},${y0})`).attr("fill", css("--truth"));
+      svg.append("circle").attr("cx", x(r.roi_est)).attr("cy", y0).attr("r", 7).attr("fill", ccol(r.key)).attr("stroke", css("--surface")).attr("stroke-width", 2);
+      svg.append("rect").attr("x", 0).attr("y", y0 - rowH / 2).attr("width", w).attr("height", rowH).attr("fill", "transparent")
+        .on("mousemove", ev => show(ev, `<b>${c.label}</b>${c.always_on ? " · immer an" : " · Flights"}<br>wahr: ${fmt(r.roi_true, 2)} · Modell: ${fmt(r.roi_est, 2)}<br>t-Wert ${fmt(r.t, 1)}`)).on("mouseleave", hide);
+    });
+  }
+}
+
+// ---------- lab: plans, spend grid, strip, verdict, curves, trade-off, years, table
+function renderLab() {
+  d3.select("#seeds-n").text(D.seeds);
+  d3.select("#f-base").text(fmt(D.truth.base));
+  renderAnatomy();
+  d3.select("#plans").html(PLANS.map(p => `<span><i style="background:${pcol(p)}"></i>${D.designs[p].label}</span>`).join(""));
+
+  { const sel = "#spend-grid", host = d3.select(sel); host.selectAll("*").remove();
+    const w = W(sel), chans = ["tv", "social", "sea", "display"], colGap = 18, labW = 70;
+    const narrow = w < 640, cols = narrow ? 1 : 3, cw = (w - labW - colGap * (cols - 1)) / cols, rh = 46, hdr = 22;
+    const plans = narrow ? ["flat", "pulse", "shifted"] : PLANS;
+    const blocks = narrow ? plans.length : 1;
+    const H = blocks * (hdr + chans.length * (rh + 8)) + 6;
+    const svg = host.append("svg").attr("width", w).attr("height", H).attr("role", "img").attr("aria-label", "Wöchentlicher Spend je Kanal in den drei Plänen");
+    plans.forEach((p, pi) => {
+      const col = narrow ? 0 : pi, blk = narrow ? pi : 0;
+      const x0 = labW + col * (cw + colGap), y0 = blk * (hdr + chans.length * (rh + 8));
+      svg.append("text").attr("x", x0).attr("y", y0 + 14).style("font-weight", 600).style("fill", pcol(p)).text(D.designs[p].label);
+      chans.forEach((k, ci) => {
+        const vals = D.designs[p].spend[k], yy = y0 + hdr + ci * (rh + 8);
+        const maxv = d3.max(PLANS.map(pp => d3.max(D.designs[pp].spend[k])));
+        const x = d3.scaleBand().domain(d3.range(vals.length)).range([x0, x0 + cw]).paddingInner(.15);
+        const y = d3.scaleLinear().domain([0, maxv]).range([yy + rh, yy]);
+        if (col === 0) svg.append("text").attr("x", labW - 10).attr("y", yy + rh / 2 + 4).attr("text-anchor", "end").text(CH[k].label);
+        svg.append("line").attr("x1", x0).attr("x2", x0 + cw).attr("y1", yy + rh).attr("y2", yy + rh).attr("class", "gl");
+        svg.append("g").selectAll("rect").data(vals).join("rect").attr("x", (_, i) => x(i)).attr("width", x.bandwidth())
+          .attr("y", v => y(v)).attr("height", v => yy + rh - y(v)).attr("fill", ccol(k));
+        svg.append("rect").attr("x", x0).attr("y", yy).attr("width", cw).attr("height", rh).attr("fill", "transparent")
+          .on("mousemove", ev => { const i = Math.max(0, Math.min(vals.length - 1, Math.floor((d3.pointer(ev)[0] - x0) / cw * vals.length)));
+            show(ev, `<b>${CH[k].label}</b> · ${D.designs[p].label}<br>${new Date(D.designs[p].weeks[i]).toLocaleDateString("de-CH")}: CHF ${fmt(vals[i])}`); })
+          .on("mouseleave", hide);
+      });
+    });
+  }
+
+  const rows = [];
+  AO.forEach(k => PLANS.forEach(p => rows.push({ label: `${CH[k].label} · ${p === "flat" ? "gleich" : p === "shifted" ? "±20 %" : "Pausen"}`, color: pcol(p), values: D.designs[p].runs[k].err.map(e => ({ err: e, ch: k })) })));
+  strip("#strip-chart", rows, { rowH: 40, lab: true, l: 132, label: "Abweichung vom wahren ROI je Kanal und Plan" });
+
+  d3.select("#verdict").html(PLANS.map(p => { const v = q(p); return `<div style="border-color:${pcol(p)}"><span class="eyebrow">${D.designs[p].label}</span>
+    <b>${fmt(v.median_abs_err)} %</b><small>typischer Fehler · Vorzeichen richtig ${fmt(v.sign_ok)} % · fälschlich „gesichert“ ${fmt(v.false_sure)} %</small></div>`; }).join(""));
+
+  { const sel = "#curves-chart", host = d3.select(sel); host.selectAll("*").remove();
+    const w = W(sel), cols = w < 560 ? 2 : 5, gap = 16, cw = (w - gap * (cols - 1)) / cols, ch = 150;
+    const keys = D.channels.map(c => c.key), rowsN = Math.ceil(keys.length / cols);
+    const svg = host.append("svg").attr("width", w).attr("height", rowsN * (ch + 46)).attr("role", "img").attr("aria-label", "Response Curves wahr gegen Modell im Pausen-Plan");
+    keys.forEach((k, i) => {
+      const c = D.designs.pulse.curves[k], gx = (i % cols) * (cw + gap), gy = Math.floor(i / cols) * (ch + 46);
+      const xs = c.m_true.map(m => m * c.spend_year), xe = c.m_est.map(m => m * c.spend_year);
+      const x = d3.scaleLinear().domain([0, d3.max(xs)]).range([gx + 34, gx + cw - 4]);
+      const y = d3.scaleLinear().domain([Math.min(0, d3.min(c.est)), Math.max(d3.max(c.true), d3.max(c.est)) * 1.05]).nice(3).range([gy + 22 + ch - 22, gy + 22]);
+      svg.append("text").attr("x", gx).attr("y", gy + 12).style("font-weight", 600).style("fill", css("--lab-ink")).text(CH[k].label);
+      svg.append("g").attr("transform", `translate(${gx + 34},0)`).call(d3.axisLeft(y).ticks(3).tickSize(-(cw - 38)).tickFormat(v => v >= 1000 ? fmt(v / 1000, v % 1000 ? 1 : 0) + "k" : fmt(v))).call(axisStyle);
+      svg.append("g").attr("transform", `translate(0,${gy + ch})`).call(d3.axisBottom(x).ticks(2).tickSize(0).tickPadding(6).tickFormat(v => v >= 1e6 ? fmt(v / 1e6, 1) + " Mio" : fmt(v / 1000) + "k")).call(g => g.select(".domain").remove());
+      svg.append("line").attr("x1", x(c.spend_year)).attr("x2", x(c.spend_year)).attr("y1", gy + 22).attr("y2", gy + ch).attr("stroke", css("--lab-ink-2")).attr("stroke-dasharray", "2 3");
+      svg.append("path").attr("d", d3.line().curve(d3.curveMonotoneX)(xs.map((v, j) => [x(v), y(c.true[j])]))).attr("fill", "none").attr("stroke", css("--lab-ink")).attr("stroke-width", 2).attr("stroke-dasharray", "5 4");
+      svg.append("path").attr("d", d3.line().curve(d3.curveMonotoneX)(xe.map((v, j) => [x(v), y(c.est[j])]))).attr("fill", "none").attr("stroke", ccol(k)).attr("stroke-width", 2.6);
+    });
+  }
+
+  { const sel = "#trade-chart", host = d3.select(sel); host.selectAll("*").remove();
+    const pts = D.study.filter(s => s.exp === "C" || s.exp === "E");
+    const w = W(sel), h = 330, m = { t: 12, r: 14, b: 40, l: 48 };
+    const x = d3.scaleLinear().domain([0, 12]).range([m.l, w - m.r]);
+    const y = d3.scaleLinear().domain([0, 420]).range([h - m.b, m.t]);
+    const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", "Genauigkeit gegen Testkosten");
+    svg.append("rect").attr("x", m.l).attr("width", w - m.l - m.r).attr("y", y(30)).attr("height", y(0) - y(30)).attr("fill", css("--lab-ok"));
+    svg.append("g").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - m.l - m.r)).tickFormat(v => v + " %")).call(axisStyle);
+    svg.append("g").attr("transform", `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(6).tickSize(0).tickPadding(8).tickFormat(v => v + " %")).call(g => g.select(".domain").remove());
+    svg.append("text").attr("x", w - m.r).attr("y", h - 4).attr("text-anchor", "end").style("font-size", "11px").text("Testkosten (entgangene Media-Wirkung)");
+    const pc = { flat: "--p-flat", random: "--p-shift", rotation: "--c-display", pulse: "--p-pulse" };
+    svg.append("g").selectAll("circle").data(pts).join("circle").attr("cx", d => x(Math.min(d.cost, 12))).attr("cy", d => y(Math.min(d.err, 420)))
+      .attr("r", d => 4 + d.sign / 14).attr("fill", d => css(pc[d.pattern])).attr("stroke", css("--lab-surface")).attr("stroke-width", 2)
+      .on("mousemove", (ev, d) => show(ev, `<b>${d.label}</b><br>Fehler ${fmt(d.err)} % · Kosten ${fmt(d.cost, 1)} %<br>Vorzeichen richtig ${fmt(d.sign)} % · falsch gesichert ${fmt(d.false_sure)} %`)).on("mouseleave", hide);
+    const best = REC();
+    svg.append("line").attr("x1", x(best.cost)).attr("x2", x(best.cost)).attr("y1", y(best.err) - 10).attr("y2", y(95)).attr("stroke", css("--lab-ink-2"));
+    svg.append("text").attr("x", x(best.cost)).attr("y", y(95) - 6).attr("text-anchor", "middle").style("font-weight", 600).style("fill", css("--lab-ink")).text("Empfehlung: " + best.label);
+    const flat = study["gleichbleibend"];
+    svg.append("text").attr("x", x(flat.cost) + 12).attr("y", y(flat.err) + 4).text("gleichbleibend");
+    d3.select("#trade-cap").text("Jeder Punkt ist ein Budgetplan, Grösse = wie oft das Vorzeichen stimmt. Grün = Fehler unter 30 %. Pausen (grün) liegen unten, zufällige (orange) und gegenläufige Verschiebungen (rosa) oben.");
+  }
+
+  { const sel = "#years-chart", host = d3.select(sel); host.selectAll("*").remove();
+    const b = D.study.filter(s => s.exp === "B"), w = W(sel), h = 330, m = { t: 12, r: 16, b: 40, l: 48 };
+    const x = d3.scaleLinear().domain([1, 4]).range([m.l, w - m.r]);
+    const y = d3.scaleLinear().domain([0, d3.max(b, d => d.err) * 1.1]).nice().range([h - m.b, m.t]);
+    const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", "Fehler nach Jahren Modelldaten");
+    svg.append("rect").attr("x", m.l).attr("width", w - m.l - m.r).attr("y", y(30)).attr("height", y(0) - y(30)).attr("fill", css("--lab-ok"));
+    svg.append("g").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - m.l - m.r)).tickFormat(v => v + " %")).call(axisStyle);
+    svg.append("g").attr("transform", `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(4).tickSize(0).tickPadding(8).tickFormat(v => v + (v === 1 ? " Jahr" : " Jahre"))).call(g => g.select(".domain").remove());
+    const series = [["random", "±20 % verschoben", "--p-shift"], ["rotation", "Rotation", "--c-display"], ["pulse", "mit Pausen", "--p-pulse"]];
+    series.forEach(([pat, lab, cv]) => {
+      const s = b.filter(d => d.pattern === pat).sort((a, c) => a.years - c.years);
+      if (!s.length) return;
+      svg.append("path").attr("d", d3.line().x(d => x(d.years)).y(d => y(d.err))(s)).attr("fill", "none").attr("stroke", css(cv)).attr("stroke-width", 2.6);
+      svg.append("g").selectAll("circle").data(s).join("circle").attr("cx", d => x(d.years)).attr("cy", d => y(d.err)).attr("r", 5).attr("fill", css(cv))
+        .on("mousemove", (ev, d) => show(ev, `<b>${lab}</b>, ${d.years} J.<br>Fehler ${fmt(d.err)} % · Vorzeichen richtig ${fmt(d.sign)} %<br>falsch gesichert ${fmt(d.false_sure)} %`)).on("mouseleave", hide);
+      const last = s[s.length - 1];
+      svg.append("text").attr("x", x(last.years) - 4).attr("y", y(last.err) - 10).attr("text-anchor", "end").style("fill", css("--lab-ink")).style("font-size", "12px").text(lab);
+    });
+  }
+
+  d3.select("#study-n").text(`· ${D.study.length} Pläne, je ${D.seeds} Durchläufe`);
+  { const exp = { A: "Stärke × Dauer", B: "Historie", C: "Strategie", D: "Pausen", E: "Länge × Rhythmus" };
+    d3.select("#study-table").html(`<table><thead><tr><th>Versuch</th><th>Plan</th><th>Fehler</th><th>Vorzeichen richtig</th><th>falsch „gesichert“</th><th>Fehler Flights</th><th>Testkosten</th></tr></thead><tbody>` +
+      D.study.map(s => `<tr><td>${exp[s.exp]}</td><td style="text-align:left">${s.label}</td><td>${fmt(s.err)} %</td><td>${fmt(s.sign)} %</td><td style="color:${s.false_sure >= 10 ? "var(--bad)" : "inherit"}">${fmt(s.false_sure)} %</td><td>${fmt(s.flights_err)} %</td><td>${fmt(s.cost, 1)} %</td></tr>`).join("") + `</tbody></table>`);
+  }
+}
+
+// ---------- pause calendar (one year of the recommended plan)
+function renderCalendar() {
+  const p = D.designs.pulse, n = 52, host = d3.select("#calendar"); host.selectAll("*").remove();
+  const w = Math.max(640, W("#calendar")), labW = 70, cell = (w - labW) / n, rh = 26;
+  const keys = D.channels.map(c => c.key), h = keys.length * (rh + 6) + 30;
+  const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", "Jahreskalender mit Flights und geplanten Pausen");
+  const months = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+  p.weeks.slice(0, n).forEach((s, i) => { const d = new Date(s); if (d.getDate() <= 7) svg.append("text").attr("x", labW + i * cell).attr("y", 12).style("font-size", "11px").text(months[d.getMonth()]); });
+  keys.forEach((k, ci) => {
+    const y = 20 + ci * (rh + 6), c = CH[k];
+    svg.append("text").attr("x", labW - 10).attr("y", y + rh / 2 + 4).attr("text-anchor", "end").style("fill", css("--ink")).text(c.label);
+    p.spend[k].slice(0, n).forEach((v, i) => {
+      const on = v > 0, pause = !on && c.always_on;
+      svg.append("rect").attr("x", labW + i * cell + 1).attr("y", y).attr("width", Math.max(1, cell - 2)).attr("height", rh).attr("rx", 2)
+        .attr("fill", on ? ccol(k) : css("--grid")).attr("stroke", pause ? css("--ink-3") : "none").attr("stroke-dasharray", pause ? "3 2" : null)
+        .on("mousemove", ev => show(ev, `<b>${c.label}</b> · ${new Date(p.weeks[i]).toLocaleDateString("de-CH")}<br>${on ? "aktiv, CHF " + fmt(v) : pause ? "geplante Pause" : "kein Flight"}`)).on("mouseleave", hide);
+    });
+  });
+  const s = REC(), two = REC_TWO(), six = REC_ALT();
+  d3.select("#pause-lede").text(`Jeder Always-on-Kanal pausiert einmal im Jahr vier Wochen, nie gleichzeitig mit einem anderen. Das Budget der Pausenwochen fliesst in die übrigen Wochen. Ergebnis im Wahrheitstest: ${fmt(s.err)} % typischer Fehler statt ${fmt(study["gleichbleibend"].err)} %, Vorzeichen in ${fmt(s.sign)} % der Fälle richtig, bei rund ${fmt(s.cost, 1)} % Testkosten.`);
+}
+
+// ---------- pause length x rhythm grid
+function renderGrid() {
+  const e = D.study.filter(s => s.exp === "E");
+  const rhythms = [[52, "1× pro Jahr"], [26, "2× pro Jahr"], [13, "4× pro Jahr"]], lens = [1, 2, 3, 4, 6];
+  const host = d3.select("#grid-chart"); host.selectAll("*").remove();
+  const w = Math.max(560, W("#grid-chart")), labW = 120, top = 28, cw = (w - labW) / lens.length, ch = 62, h = top + rhythms.length * ch + 4;
+  const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", "Fehler nach Pausenlänge und Rhythmus");
+  const col = d3.scaleLinear().domain([35, 70, 110]).range([css("--ok-bg"), css("--surface"), "#f6d3cf"]).clamp(true);
+  lens.forEach((L, j) => svg.append("text").attr("x", labW + j * cw + cw / 2).attr("y", 16).attr("text-anchor", "middle").style("font-weight", 600).style("fill", css("--ink")).text(L + (L === 1 ? " Woche" : " Wochen")));
+  rhythms.forEach(([per, lab], i) => {
+    const y = top + i * ch;
+    svg.append("text").attr("x", labW - 12).attr("y", y + ch / 2 + 4).attr("text-anchor", "end").style("fill", css("--ink")).text(lab);
+    lens.forEach((L, j) => {
+      const d = e.find(s => s.period === per && s.block === L), x = labW + j * cw;
+      if (!d) { svg.append("text").attr("x", x + cw / 2).attr("y", y + ch / 2 + 4).attr("text-anchor", "middle").style("font-size", "11px").style("fill", css("--ink-3")).text("überlappt"); return; }
+      const isRec = d.label === D.rec;
+      svg.append("rect").attr("x", x + 3).attr("y", y + 3).attr("width", cw - 6).attr("height", ch - 6).attr("rx", 8)
+        .attr("fill", col(d.err)).attr("stroke", isRec ? css("--ink") : css("--line")).attr("stroke-width", isRec ? 2.5 : 1)
+        .on("mousemove", ev => show(ev, `<b>${d.label}</b><br>Fehler ${fmt(d.err)} % · Vorzeichen richtig ${fmt(d.sign)} %<br>falsch gesichert ${fmt(d.false_sure)} % · Kosten ${fmt(d.cost, 1)} %`)).on("mouseleave", hide);
+      svg.append("text").attr("x", x + cw / 2).attr("y", y + ch / 2).attr("text-anchor", "middle").style("font", "700 16px var(--f-display)").style("fill", "#11161d").style("pointer-events", "none")
+        .text(fmt(d.err) + " %" + (d.false_sure >= 10 ? " ⚠" : ""));
+      svg.append("text").attr("x", x + cw / 2).attr("y", y + ch / 2 + 16).attr("text-anchor", "middle").style("font-size", "11px").style("fill", "#49525e").style("pointer-events", "none")
+        .text("Kosten " + fmt(d.cost, 1) + " %");
+    });
+  });
+  const by = (per, L) => e.find(s => s.period === per && s.block === L) || {};
+  const r = REC(), two = REC_TWO(), six = REC_ALT(), bad = by(13, 4);
+  d3.select("#grid-lede").text(`${e.length} Varianten mit je ${D.seeds} Durchläufen. Eine Pause muss länger dauern als die Nachwirkung der Werbung, sonst sieht das Modell keinen Unterschied. Ob ein- oder zweimal pro Jahr pausiert wird, ändert die Genauigkeit kaum, die Kosten verdoppeln sich aber.`);
+  d3.select("#tk-short").text(`1 Woche bleibt bei rund ${fmt(by(52, 1).err)} % Fehler, auch viermal im Jahr wiederholt (${fmt(by(13, 1).err)} %). Die Wirkung klingt in so kurzer Zeit nicht ab.`);
+  d3.select("#tk-sweet").text(`4 Wochen einmal pro Jahr: ${fmt(r.err)} % Fehler bei ${fmt(r.cost, 1)} % Kosten. Zweimal pro Jahr: ${fmt(two.err)} % bei ${fmt(two.cost, 1)} %. Wer genauer will: 6 Wochen am Stück (${fmt(six.err)} %, ${fmt(six.cost, 1)} %).`);
+  d3.select("#tk-many").text(`4 Wochen viermal pro Jahr: Jeder Kanal ist ein Drittel der Zeit aus, die Pausen folgen dicht aufeinander. ${fmt(bad.false_sure)} % der Schätzungen sind dann fälschlich „gesichert“, die Kosten steigen auf ${fmt(bad.cost, 1)} %.`);
+}
+
+// ---------- how fast: rollout after the start
+function speed() {
+  const R = D.rollout, prog = p => R.filter(r => r.program === p).sort((a, b) => a.weeks - b.weeks);
+  const good = r => r.err <= 55 && r.sign >= 90, usable = r => r.err <= 65 && r.sign >= 85;
+  const first = (p, f) => { const r = prog(p).find(f); return r ? months(r.weeks) : null; };
+  return { prog, kick: { good: first("kickstart", good), usable: first("kickstart", usable) },
+           std: { good: first("standard", good), usable: first("standard", usable) } };
+}
+function renderSpeed() {
+  const S = speed(), progs = [["flat", "Weiter wie bisher", "--p-flat"], ["standard", "Standard: Pausen übers Jahr verteilt", "--p-shift"], ["kickstart", "Kickstart: erste Pausen in 20 Wochen", "--p-pulse"]];
+  const line = (sel, key, dom, fmtY, band, log = false) => {
+    const host = d3.select(sel); host.selectAll("*").remove();
+    const w = W(sel), h = 300, m = { t: 14, r: 16, b: 40, l: 50 };
+    const x = d3.scaleLinear().domain([0, 24]).range([m.l, w - m.r]);
+    const y = (log ? d3.scaleLog() : d3.scaleLinear()).domain(dom).range([h - m.b, m.t]).clamp(true);
+    const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", sel === "#speed-err" ? "Fehler nach Monaten seit Start" : "Richtiges Vorzeichen nach Monaten seit Start");
+    svg.append("rect").attr("x", m.l).attr("width", w - m.l - m.r).attr("y", y(band[1])).attr("height", Math.abs(y(band[0]) - y(band[1]))).attr("fill", css("--ok-bg"));
+    const yax = d3.axisLeft(y).tickSize(-(w - m.l - m.r)).tickFormat(fmtY);
+    if (log) yax.tickValues([30, 50, 100, 200, 400, 800]); else yax.ticks(5);
+    svg.append("g").attr("transform", `translate(${m.l},0)`).call(yax).call(axisStyle);
+    svg.append("g").attr("transform", `translate(0,${h - m.b})`).call(d3.axisBottom(x).tickValues([0, 3, 6, 9, 12, 18, 24]).tickSize(0).tickPadding(8).tickFormat(v => v + " Mt.")).call(g => g.select(".domain").remove());
+    progs.forEach(([p, lab, cv]) => {
+      const d = S.prog(p);
+      svg.append("path").attr("d", d3.line().x(r => x(r.weeks / 4.345)).y(r => y(r[key])).curve(d3.curveMonotoneX)(d)).attr("fill", "none").attr("stroke", css(cv)).attr("stroke-width", p === "kickstart" ? 3.2 : 2.4);
+      svg.append("g").selectAll("circle").data(d).join("circle").attr("cx", r => x(r.weeks / 4.345)).attr("cy", r => y(r[key])).attr("r", 4).attr("fill", css(cv))
+        .on("mousemove", (ev, r) => show(ev, `<b>${lab}</b><br>nach ${fmt(r.weeks / 4.345, 1)} Monaten<br>Fehler ${fmt(r.err)} % · Vorzeichen richtig ${fmt(r.sign)} %<br>falsch gesichert ${fmt(r.false_sure)} %`)).on("mouseleave", hide);
+    });
+    return { svg, x, y, m, w, h };
+  };
+  const a = line("#speed-err", "err", [25, 900], v => v + " %", [25, 55], true);
+  const b = line("#speed-sign", "sign", [40, 100], v => v + " %", [90, 100]);
+  // end labels, pushed apart so they never overlap
+  [a, b].forEach((c, ci) => {
+    const key = ci === 0 ? "err" : "sign";
+    const lbs = progs.map(([p, lab, cv]) => ({ cv, text: lab.split(":")[0], y: c.y(S.prog(p).slice(-1)[0][key]) - 8 })).sort((u, v) => u.y - v.y);
+    for (let i = 1; i < lbs.length; i++) if (lbs[i].y - lbs[i - 1].y < 14) lbs[i].y = lbs[i - 1].y + 14;
+    lbs.forEach(l => c.svg.append("text").attr("x", c.w - c.m.r - 2).attr("y", Math.min(l.y, c.h - c.m.b - 4)).attr("text-anchor", "end")
+      .style("font-size", "11px").style("fill", css(l.cv)).style("font-weight", 600).text(l.text));
+  });
+  if (S.kick.good != null) {
+    a.svg.append("line").attr("x1", a.x(S.kick.good)).attr("x2", a.x(S.kick.good)).attr("y1", a.m.t).attr("y2", a.h - a.m.b).attr("stroke", css("--p-pulse")).attr("stroke-dasharray", "4 3");
+    a.svg.append("text").attr("x", a.x(S.kick.good) + 6).attr("y", a.y(300)).style("font-weight", 600).style("fill", css("--ink")).text(`Kickstart: gut nach ${S.kick.good} Monaten`);
+    b.svg.append("line").attr("x1", b.x(S.kick.good)).attr("x2", b.x(S.kick.good)).attr("y1", b.m.t).attr("y2", b.h - b.m.b).attr("stroke", css("--p-pulse")).attr("stroke-dasharray", "4 3");
+  }
+  if (S.std.good != null) {
+    a.svg.append("line").attr("x1", a.x(S.std.good)).attr("x2", a.x(S.std.good)).attr("y1", a.y(220)).attr("y2", a.h - a.m.b).attr("stroke", css("--p-shift")).attr("stroke-dasharray", "4 3");
+    a.svg.append("text").attr("x", a.x(S.std.good) + 6).attr("y", a.y(170)).style("fill", css("--ink-2")).text(`Standard: nach ${S.std.good} Monaten`);
+  }
+  const k = S.prog("kickstart"), kg = k.find(r => months(r.weeks) === S.kick.good) || k[k.length - 1], flat0 = k[0];
+  d3.select("#speed-title").text(S.kick.good ? `In ${S.kick.good} Monaten austariert.` : "Schnell austariert.");
+  d3.select("#speed-lede").text(`Ein typischer Start: zwei Jahre Daten mit unveränderten Budgets. Damit liegt jedes Modell bei den Always-on-Kanälen weit daneben (${fmt(flat0.err)} % Fehler). Mit Kickstart-Pausen ab dem ersten Tag ist das Modell nach ${S.kick.good} Monaten gut austariert (${fmt(kg.err)} % Fehler, Vorzeichen in ${fmt(kg.sign)} % richtig). Mit übers Jahr verteilten Pausen dauert es ${S.std.good} Monate. Ohne Pausen wird es nie gut.`);
+
+  // kickstart timeline (first 52 weeks)
+  { const host = d3.select("#kick-chart"); host.selectAll("*").remove();
+    const w = Math.max(640, W("#kick-chart")), labW = 70, n = 52, cell = (w - labW) / n, rh = 24, keys = AO;
+    const h = 26 + keys.length * (rh + 6) + 24;
+    const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", "Kickstart-Plan der ersten 52 Wochen");
+    [0, 4, 8, 13, 17, 21, 26, 39, 52].forEach(wk => wk < n && svg.append("text").attr("x", labW + wk * cell).attr("y", 12).style("font-size", "11px").text("Wo. " + (wk + 1)));
+    keys.forEach((key, i) => {
+      const y = 22 + i * (rh + 6);
+      svg.append("text").attr("x", labW - 10).attr("y", y + rh / 2 + 4).attr("text-anchor", "end").style("fill", css("--ink")).text(CH[key].label);
+      d3.range(n).forEach(wk => { const off = wk >= 8 * i && wk < 8 * i + 4;
+        svg.append("rect").attr("x", labW + wk * cell + 1).attr("y", y).attr("width", Math.max(1, cell - 2)).attr("height", rh).attr("rx", 2)
+          .attr("fill", off ? css("--grid") : ccol(key)).attr("stroke", off ? css("--ink-3") : "none").attr("stroke-dasharray", off ? "3 2" : null); });
+    });
+    const yb = 22 + keys.length * (rh + 6) + 14;
+    svg.append("line").attr("x1", labW + 20 * cell).attr("x2", labW + 20 * cell).attr("y1", 18).attr("y2", yb - 10).attr("stroke", css("--ink-2")).attr("stroke-dasharray", "3 3");
+    svg.append("text").attr("x", labW + 20 * cell + 6).attr("y", yb).style("font-size", "11px").style("fill", css("--ink-2")).text(`Woche 21: erstes Modell-Update · gut austariert nach ~${S.kick.good} Monaten`);
+  }
+  d3.select("#milestones").html(`
+    <div><div class="when">Woche 0–4</div><h3>Daten und erstes Modell</h3><p>Lieferung in vier Blättern, Prüfung, erstes Modell. Es zeigt sofort, welche Kanäle sicher messbar sind und welche nicht.</p></div>
+    <div><div class="when">Woche 1–20</div><h3>Kickstart-Pausen</h3><p>Social, SEA und Display je 4 Wochen aus, mit 4 Wochen Abstand. Budget fliesst in die übrigen Wochen.</p></div>
+    <div><div class="when">ab Monat ${S.kick.good}</div><h3>Gut austariert</h3><p>Modell-Update mit den neuen Daten: Wirkung je Kanal, Response Curves und Szenario-Planer sind belastbar.</p></div>
+    <div><div class="when">danach</div><h3>Quartals-Updates</h3><p>Eine Pause pro Kanal und Jahr, übers Jahr verteilt. Das Modell bleibt aktuell und wird mit jedem Jahr genauer.</p></div>`);
+}
+
+// ---------- anatomy of the formula
+const halfLife = d => Math.log(0.5) / Math.log(1 - d.decay);          // weeks until half the effect is gone
+const fadeWeeks = d => Math.ceil(Math.log(0.1) / Math.log(1 - d.decay)); // weeks until 90 % is gone
+const hillAt = (c, weekly) => { const a = weekly / c.decay; return Math.pow(a, c.alpha) / (Math.pow(a, c.alpha) + Math.pow(c.K, c.alpha)); };
+const halfSatWeekly = c => c.K * c.decay;                               // weekly spend that reaches half the maximum
+function miniAxes(svg, x, y, w, h, m, fx, fy, nx = 4, ny = 3) {
+  svg.append("g").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(ny).tickSize(-(w - m.l - m.r)).tickFormat(fy)).call(axisStyle);
+  svg.append("g").attr("transform", `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(nx).tickSize(0).tickPadding(8).tickFormat(fx)).call(g => g.select(".domain").remove());
+}
+function renderAnatomy() {
+  const T = D.truth, C = D.channels, comp = D.composition, lab = v => css(v);
+  d3.select("#f-words").text(`In Worten: Jede Woche kommen ${fmt(T.base)} Downloads von selbst, im Winter etwas mehr, im Sommer etwas weniger. Dazu kommt die Wirkung jedes Kanals: Sein Spend wirkt einige Wochen nach, und je mehr Druck schon da ist, desto weniger bringt jeder zusätzliche Franken, bis zu einer Obergrenze pro Kanal. Zum Schluss ein zufälliger Ausschlag, wie im echten Leben.`);
+
+  // 1 base + season over one year
+  { const host = d3.select("#a-base"); host.selectAll("*").remove();
+    const w = W("#a-base"), h = 170, m = { t: 10, r: 10, b: 24, l: 44 };
+    const days = d3.range(0, 365, 7), x = d3.scaleLinear().domain([0, 364]).range([m.l, w - m.r]);
+    const vals = days.map(dd => T.base + T.season * Math.cos(2 * Math.PI * (dd - 15) / 365.25));
+    const y = d3.scaleLinear().domain([0, T.base + T.season * 1.4]).range([h - m.b, m.t]);
+    const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", "Grundrauschen und Saison über ein Jahr");
+    miniAxes(svg, x, y, w, h, m, v => ["Jan", "Apr", "Jul", "Okt"][Math.round(v / 91.25)] || "", v => fmt(v), 4, 3);
+    svg.append("line").attr("x1", m.l).attr("x2", w - m.r).attr("y1", y(T.base)).attr("y2", y(T.base)).attr("stroke", lab("--t-base")).attr("stroke-width", 2).attr("stroke-dasharray", "5 4");
+    svg.append("path").attr("d", d3.line().x((_, i) => x(days[i])).y(v => y(v)).curve(d3.curveMonotoneX)(vals)).attr("fill", "none").attr("stroke", lab("--t-season")).attr("stroke-width", 2.6);
+    svg.append("text").attr("x", w - m.r).attr("y", y(T.base) + 16).attr("text-anchor", "end").style("font-size", "11px").text(`Grundrauschen ${fmt(T.base)}`);
+    d3.select("#a-base-text").text(`${fmt(T.base)} Downloads pro Woche kommen ohne Werbung: Mundpropaganda, App-Store, Marke. Die Saison legt im Winter bis zu ${fmt(T.season)} drauf und nimmt im Sommer gleich viel weg. Im echten Modell sind das Intercept und Saisonvariable.`);
+  }
+  // 2 carry-over of one week of advertising
+  { const host = d3.select("#a-ad"); host.selectAll("*").remove();
+    const w = W("#a-ad"), h = 190, m = { t: 10, r: 70, b: 28, l: 44 }, N = 12;
+    const x = d3.scaleLinear().domain([0, N]).range([m.l, w - m.r]), y = d3.scaleLinear().domain([0, 100]).range([h - m.b, m.t]);
+    const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", "Nachwirkung einer Werbewoche je Kanal");
+    miniAxes(svg, x, y, w, h, m, v => v === 0 ? (w < 500 ? "Start" : "Werbewoche") : "+" + v + " Wo.", v => v + " %", w < 500 ? 3 : 6, 4);
+    const ends = [];
+    C.forEach(c => {
+      const pts = d3.range(N + 1).map(k => [x(k), y(100 * Math.pow(1 - c.decay, k))]);
+      svg.append("path").attr("d", d3.line().curve(d3.curveMonotoneX)(pts)).attr("fill", "none").attr("stroke", ccol(c.key)).attr("stroke-width", 2.4);
+      svg.append("g").selectAll("circle").data(pts).join("circle").attr("cx", p => p[0]).attr("cy", p => p[1]).attr("r", 2.5).attr("fill", ccol(c.key));
+      ends.push({ c, y: pts[Math.min(N, fadeWeeks(c))][1] });
+    });
+    // labels to the right, ordered by how long the channel lasts
+    C.slice().sort((a, b) => b.decay - a.decay).forEach((c, i) => svg.append("text").attr("x", w - m.r + 8).attr("y", m.t + 12 + i * 16)
+      .style("font-size", "11px").style("font-weight", 600).style("fill", ccol(c.key)).text(`${c.label} ~${fadeWeeks(c)} Wo.`));
+    const tv = C.find(c => c.key === "tv"), sea = C.find(c => c.key === "sea");
+    d3.select("#a-ad-ex").html(`Beispiel TV: nach einer Woche sind noch ${fmt(100 * (1 - tv.decay))} % der Wirkung da, nach ${fadeWeeks(tv)} Wochen weniger als 10 %. SEA: nach einer Woche nur noch ${fmt(100 * (1 - sea.decay))} %.`);
+  }
+  // 3 saturation curves
+  { const host = d3.select("#a-sat"); host.selectAll("*").remove();
+    const w = W("#a-sat"), h = 190, m = { t: 10, r: 70, b: 28, l: 44 };
+    const x = d3.scaleLinear().domain([0, 3]).range([m.l, w - m.r]), y = d3.scaleLinear().domain([0, 100]).range([h - m.b, m.t]);
+    const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", "Sättigungskurven je Kanal");
+    miniAxes(svg, x, y, w, h, m, v => v === 1 ? "heute" : fmt(v * 100) + " %", v => v + " %", w < 500 ? 3 : 4, 4);
+    C.forEach((c, i) => {
+      const pts = d3.range(0, 3.01, 0.05).map(k => [x(k), y(100 * hillAt(c, k * c.weekly_spend))]);
+      svg.append("path").attr("d", d3.line().curve(d3.curveMonotoneX)(pts)).attr("fill", "none").attr("stroke", ccol(c.key)).attr("stroke-width", 2.4);
+      const now = 100 * hillAt(c, c.weekly_spend);
+      svg.append("circle").attr("cx", x(1)).attr("cy", y(now)).attr("r", 5).attr("fill", ccol(c.key)).attr("stroke", lab("--lab-surface")).attr("stroke-width", 2)
+        .on("mousemove", ev => show(ev, `<b>${c.label}</b><br>heute CHF ${fmt(c.weekly_spend)}/Woche → ${fmt(now)} % der Maximalwirkung (${fmt(c.beta * now / 100)} von max. ${fmt(c.beta)} Downloads/Woche)`)).on("mouseleave", hide);
+    });
+    C.slice().sort((a, b) => hillAt(b, 3 * b.weekly_spend) - hillAt(a, 3 * a.weekly_spend)).forEach((c, i) => svg.append("text").attr("x", w - m.r + 8).attr("y", m.t + 12 + i * 16)
+      .style("font-size", "11px").style("font-weight", 600).style("fill", ccol(c.key)).text(c.label));
+    svg.append("text").attr("x", (m.l + w - m.r) / 2).attr("y", h - 2).attr("text-anchor", "middle").style("font-size", "10px").text("Wochenbudget im Verhältnis zu heute");
+    const so = C.find(c => c.key === "social"), n1 = hillAt(so, so.weekly_spend), n2 = hillAt(so, 2 * so.weekly_spend);
+    d3.select("#a-sat-ex").html(`Beispiel Social: heute ${fmt(100 * n1)} % der Maximalwirkung von ${fmt(so.beta)} Downloads pro Woche. Doppeltes Budget bringt ${fmt(100 * n2)} %, also nur ${fmt(100 * (n2 - n1) / n1)} % mehr Wirkung.`);
+  }
+  // 4 noise
+  { const host = d3.select("#a-noise"); host.selectAll("*").remove();
+    const w = W("#a-noise"), h = 170, m = { t: 10, r: 10, b: 24, l: 44 }, nz = comp.noise.slice(0, 52);
+    const x = d3.scaleBand().domain(d3.range(nz.length)).range([m.l, w - m.r]).paddingInner(.25), y = d3.scaleLinear().domain([-150, 150]).range([h - m.b, m.t]);
+    const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", "Zufällige Abweichung pro Woche");
+    svg.append("g").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).tickValues([-100, 0, 100]).tickSize(-(w - m.l - m.r)).tickFormat(v => (v > 0 ? "+" : "") + v)).call(axisStyle);
+    svg.append("g").selectAll("rect").data(nz).join("rect").attr("x", (_, i) => x(i)).attr("width", x.bandwidth())
+      .attr("y", v => y(Math.max(0, v))).attr("height", v => Math.abs(y(v) - y(0))).attr("fill", lab("--t-noise")).attr("opacity", .8);
+    svg.append("text").attr("x", m.l).attr("y", h - 6).style("font-size", "10px").text("52 Wochen");
+    d3.select("#a-noise-text").text(`Jede Woche weicht zufällig ab, typischerweise um ±${fmt(T.noise)} Downloads. Das ist so gross wie die Wirkung eines kleinen Kanals. Genau deshalb braucht das Modell klare Signale wie Pausen, um Werbung vom Zufall zu unterscheiden.`);
+  }
+  // composition over two years
+  { const host = d3.select("#a-comp"); host.selectAll("*").remove();
+    const w = W("#a-comp"), h = 300, m = { t: 10, r: 12, b: 28, l: 48 }, n = comp.weeks.length, dates = comp.weeks.map(s => new Date(s));
+    const order = ["tv", "ooh", "social", "sea", "display"];
+    const rows = d3.range(n).map(i => Object.fromEntries([["base", T.base + comp.season[i]], ...order.map(k => [k, comp.effects[k][i]])]));
+    const st = d3.stack().keys(["base", ...order])(rows);
+    const x = d3.scaleTime().domain(d3.extent(dates)).range([m.l, w - m.r]);
+    const y = d3.scaleLinear().domain([0, Math.max(d3.max(comp.actual), d3.max(st[st.length - 1], d => d[1])) * 1.05]).nice().range([h - m.b, m.t]);
+    const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", "Zusammensetzung der wöchentlichen Downloads");
+    svg.append("g").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - m.l - m.r)).tickFormat(v => fmt(v))).call(axisStyle);
+    svg.append("g").attr("transform", `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(w < 520 ? 4 : 8).tickSize(0).tickPadding(8).tickFormat(d3.timeFormat("%b %y"))).call(g => g.select(".domain").remove());
+    const area = d3.area().x((_, i) => x(dates[i])).y0(d => y(d[0])).y1(d => y(d[1])).curve(d3.curveMonotoneX);
+    svg.append("g").selectAll("path").data(st).join("path").attr("d", area).attr("fill", d => d.key === "base" ? lab("--t-base") : ccol(d.key)).attr("opacity", d => d.key === "base" ? .45 : .9);
+    svg.append("g").selectAll("circle").data(comp.actual).join("circle").attr("cx", (_, i) => x(dates[i])).attr("cy", v => y(v)).attr("r", 2.6).attr("fill", lab("--lab-ink"));
+    svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", w - m.l - m.r).attr("height", h - m.t - m.b).attr("fill", "transparent")
+      .on("mousemove", ev => { const i = Math.max(0, Math.min(n - 1, Math.round((d3.pointer(ev)[0] - m.l) / (w - m.l - m.r) * (n - 1))));
+        show(ev, `<b>${new Date(comp.weeks[i]).toLocaleDateString("de-CH")}</b><br>Grundrauschen + Saison: ${fmt(rows[i].base)}<br>` + order.map(k => `${CH[k].label}: ${fmt(rows[i][k])}`).join("<br>") + `<br>Zufall: ${comp.noise[i] > 0 ? "+" : ""}${fmt(comp.noise[i])}<br><b>gemessen: ${fmt(comp.actual[i])}</b>`); })
+      .on("mouseleave", hide);
+    d3.select("#comp-legend").html(`<span><i style="background:var(--t-base)"></i>Grundrauschen + Saison</span>` + order.map(k => `<span><i style="background:${ccol(k)}"></i>${CH[k].label}</span>`).join("") + `<span><i style="background:var(--lab-ink);border-radius:50%"></i>gemessen</span>`);
+  }
+  // profile table
+  d3.select("#profile").html(`<thead><tr><th>Kanal</th><th>Budget pro Jahr</th><th>Planung</th><th>Nachwirkung</th><th>Halbe Sättigung</th><th>Maximalwirkung</th><th>Heute erreicht</th></tr></thead><tbody>` +
+    C.map(c => `<tr><td><span style="color:${ccol(c.key)}">●</span> ${c.label}</td><td>CHF ${fmt(c.annual / 1e6, 1)} Mio.</td><td>${c.always_on ? "immer an" : "in Flights"}</td>
+      <td>wirkt ~${fadeWeeks(c)} Wochen nach</td><td>bei CHF ${fmt(halfSatWeekly(c) / 1000)}k pro Woche</td><td>${fmt(c.beta)} Downloads pro Woche</td>
+      <td>${fmt(100 * hillAt(c, c.weekly_spend))} % der Maximalwirkung</td></tr>`).join("") + `</tbody>`);
+}
+
+// ---------- ROAS calculator
+const chf0 = v => "CHF " + (Math.abs(v) >= 1e6 ? fmt(v / 1e6, 2) + " Mio." : fmt(Math.round(v / 1000)) + "k");
+const roasRow = (tilt, plan) => D.roas.find(r => Math.abs(r.tilt - tilt) < 1e-9 && r.plan === plan);
+function readCalc() {
+  const budget = Math.max(0, +document.getElementById("r-budget").value || 0);
+  const roas = Math.max(0, +document.getElementById("r-roas").value || 0);
+  const tilt = +(document.querySelector('input[name="mix"]:checked')?.value ?? 0.2);
+  return { budget, roas, tilt };
+}
+function updateCalc() {
+  const { budget, roas, tilt } = readCalc(), p = roasRow(tilt, "pulse"), f = roasRow(tilt, "flat"), cost = REC().cost / 100;
+  const rev = budget * roas, gain = rev * p.median / 100, lo = rev * p.p25 / 100, hi = rev * p.p75 / 100;
+  const testCost = rev * cost, good = speed().kick.good || 5;
+  const y1 = gain * (12 - good) / 12 - testCost, y2 = gain - testCost;
+  d3.select("#r-budget-out").text(chf0(budget) + " pro Jahr");
+  d3.select("#r-from").text(fmt(roas, 2));
+  d3.select("#r-to").text(fmt(roas * (1 + p.median / 100), 2));
+  d3.select("#r-to-sub").text(`ROAS heute → ROAS nach Umverteilung (+${fmt(p.median, 1)} %, Bandbreite +${fmt(p.p25, 1)} bis +${fmt(p.p75, 1)} %), bei gleichem Budget.`);
+  const cls = v => v >= 0 ? "pos" : "neg", sgn = v => (v >= 0 ? "+" : "−") + chf0(Math.abs(v));
+  d3.select("#r-kv").html(`
+    <dt>Umsatz aus Media heute</dt><dd>${chf0(rev)}</dd>
+    <dt>Zusätzlicher Umsatz pro Jahr</dt><dd class="pos">${sgn(gain)}</dd>
+    <dt>Bandbreite</dt><dd>${sgn(lo)} bis ${sgn(hi)}</dd>
+    <dt>Testkosten pro Jahr (Pausen, ${fmt(cost * 100, 1)} % der Media-Wirkung)</dt><dd class="neg">−${chf0(testCost)}</dd>
+    <dt>Netto im ersten Jahr (Wirkung ab Monat ${good})</dt><dd class="${cls(y1)}">${sgn(y1)}</dd>
+    <dt>Netto ab dem zweiten Jahr</dt><dd class="${cls(y2)}">${sgn(y2)}</dd>`);
+  d3.select("#r-warn").html(`<b>Zum Vergleich ohne Pausen:</b> Ein Modell auf denselben Daten verspricht +${fmt(f.promised)} %. Tatsächlich bringt die Umverteilung im Mittel ${f.median >= 0 ? "+" : ""}${fmt(f.median, 1)} % (${sgn(rev * f.median / 100)}), und in ${fmt(f.loss)} % der Fälle verliert sie Geld.`);
+  d3.select("#r-foot").text(`Rechenbeispiel aus dem Wahrheitstest (${p.n} Durchläufe je Ausgangslage). Umverteilung bei gleichem Gesamtbudget, jeder Kanal zwischen 50 % und 200 % seines bisherigen Budgets. Ihre Zahlen hängen von Ihrem Mix ab; genau das misst das Modell.`);
+}
+function renderRoasChart() {
+  const host = d3.select("#roas-chart"); host.selectAll("*").remove();
+  const w = W("#roas-chart"), h = 330, m = { t: w < 560 ? 40 : 24, r: 14, b: 56, l: 48 };
+  const mixes = [[0, "gut verteilt"], [0.2, "typisch"], [0.4, "deutlich schief"]];
+  const bars = [["flat", "Modell ohne Pausen", "--p-flat"], ["pulse", "Modell mit Pausen", "--p-pulse"], ["best", "perfektes Wissen", "--ink-3"]];
+  const x0 = d3.scaleBand().domain(mixes.map(d => d[1])).range([m.l, w - m.r]).paddingInner(.25).paddingOuter(.1);
+  const x1 = d3.scaleBand().domain(bars.map(b => b[0])).range([0, x0.bandwidth()]).padding(.12);
+  const vals = D.roas.flatMap(r => [r.p25, r.p75, r.best]);
+  const y = d3.scaleLinear().domain([Math.min(-6, d3.min(vals)), d3.max(vals) * 1.15]).nice().range([h - m.b, m.t]);
+  const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", "ROAS-Steigerung nach Ausgangslage und Modell");
+  svg.append("g").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickSize(-(w - m.l - m.r)).tickFormat(v => (v > 0 ? "+" : "") + v + " %")).call(axisStyle);
+  svg.append("line").attr("x1", m.l).attr("x2", w - m.r).attr("y1", y(0)).attr("y2", y(0)).attr("stroke", css("--ink-3"));
+  svg.append("g").attr("transform", `translate(0,${h - m.b})`).call(d3.axisBottom(x0).tickSize(0).tickPadding(30)).call(g => g.select(".domain").remove()).selectAll("text").style("font-weight", 600).style("fill", css("--ink"));
+  mixes.forEach(([tilt, lab]) => bars.forEach(([key, name, cv]) => {
+    const r = key === "best" ? roasRow(tilt, "pulse") : roasRow(tilt, key), v = key === "best" ? r.best : r.median;
+    const bx = x0(lab) + x1(key), bw = x1.bandwidth();
+    svg.append("rect").attr("x", bx).attr("width", bw).attr("y", y(Math.max(0, v))).attr("height", Math.abs(y(v) - y(0))).attr("rx", 3)
+      .attr("fill", css(cv)).attr("opacity", key === "best" ? .45 : 1)
+      .on("mousemove", ev => show(ev, `<b>${name}</b> · Mix ${lab}<br>ROAS ${v >= 0 ? "+" : ""}${fmt(v, 1)} %` + (key !== "best" ? `<br>Bandbreite ${fmt(r.p25, 1)} bis ${fmt(r.p75, 1)} %<br>Verlust in ${fmt(r.loss)} % der Fälle<br>versprochen: +${fmt(r.promised)} %` : ""))).on("mouseleave", hide);
+    if (key !== "best") svg.append("line").attr("x1", bx + bw / 2).attr("x2", bx + bw / 2).attr("y1", y(r.p25)).attr("y2", y(r.p75)).attr("stroke", css("--ink")).attr("stroke-width", 1.5);
+    svg.append("text").attr("x", bx + bw / 2).attr("y", v >= 0 ? y(Math.max(v, key === "best" ? v : r.p75)) - 6 : y(Math.min(v, r.p25)) + 14).attr("text-anchor", "middle").style("font-size", "11px").style("font-weight", 600)
+      .style("fill", css("--ink")).text((v >= 0 ? "+" : "") + fmt(v, 1) + " %");
+  }));
+  const lg = svg.append("g").attr("transform", `translate(${m.l},${4})`);
+  let lx = 0, ly = 0; bars.forEach(([key, name, cv]) => {
+    const tw = name.length * 6.2 + 34;
+    if (lx > 0 && m.l + lx + tw > w - m.r) { lx = 0; ly += 16; }
+    lg.append("rect").attr("x", lx).attr("y", ly).attr("width", 10).attr("height", 10).attr("rx", 2).attr("fill", css(cv)).attr("opacity", key === "best" ? .45 : 1);
+    const t = lg.append("text").attr("x", lx + 15).attr("y", ly + 9).style("font-size", "11px").text(name); lx += t.node().getComputedTextLength() + 34; });
+  const t = roasRow(0.2, "pulse"), tf = roasRow(0.2, "flat");
+  d3.select("#roas-cap").text(`ROAS-Veränderung bei gleichem Budget, wenn man das Budget nach dem jeweiligen Modell umverteilt und mit der wahren Formel nachrechnet. Strich = mittlere Hälfte der Durchläufe. Beim typischen Mix holt das Modell mit Pausen ${fmt(t.median / t.best * 100)} % des möglichen Potenzials, ohne Pausen ${fmt(tf.median / tf.best * 100)} %.`);
+  d3.select("#calc-lede").text(`Ein genaues Modell ist kein Selbstzweck: Erst wenn die Wirkung je Kanal stimmt, lässt sich Budget gewinnbringend verschieben. Der Rechner nutzt die Ergebnisse des Wahrheitstests: Beim typischen Mix steigt der ROAS bei gleichem Budget um rund ${fmt(t.median, 0)} %.`);
+}
+function renderCalc() { renderRoasChart(); updateCalc(); }
+(() => {
+  const b = document.getElementById("r-budget"), br = document.getElementById("r-budget-range");
+  b.addEventListener("input", () => { br.value = b.value; updateCalc(); });
+  br.addEventListener("input", () => { b.value = br.value; updateCalc(); });
+  document.getElementById("r-roas").addEventListener("input", updateCalc);
+  document.querySelectorAll('input[name="mix"]').forEach(el => el.addEventListener("change", updateCalc));
+})();
+
+// ---------- small budgets (daily, Google + Meta)
+function renderSmall() {
+  const S = D.small.filter(r => Math.abs(r.count_error - 0.1) < 1e-9);
+  const plans = [["flat", "--p-flat"], ["switch", "--p-pulse"], ["pause", "--c-tv"], ["hilo", "--p-shift"], ["levels", "--c-display"]];
+  const lab = k => D.small_plans[k];
+  const short = { flat: "immer an", switch: "An/Aus ×2", pause: "An/Aus normal", hilo: "Hoch/Tief", levels: "Stufen 5–50" };
+  const at = (p, m) => S.find(r => r.plan === p && r.months === m) || {};
+  // cycle
+  { const host = d3.select("#cycle"); host.selectAll("*").remove();
+    const w = Math.max(320, W("#cycle")), labW = 70, cw = (w - labW) / 4, rh = 40, h = 24 + 2 * (rh + 8);
+    const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", "Vier-Wochen-Wechselplan für Google und Meta");
+    const on = { google: [1, 1, 0, 0], meta: [1, 0, 1, 0] };
+    ["Woche 1: beide", "Woche 2: nur Google", "Woche 3: nur Meta", "Woche 4: beide aus"].forEach((t, i) =>
+      svg.append("text").attr("x", labW + i * cw + cw / 2).attr("y", 14).attr("text-anchor", "middle").style("font-size", w < 520 ? "10px" : "12px").style("font-weight", 600).style("fill", css("--ink")).text(w < 520 ? t.split(":")[0] : t));
+    [["google", "Google", "--c-tv"], ["meta", "Meta", "--c-display"]].forEach(([k, name, cv], r) => {
+      const y = 24 + r * (rh + 8);
+      svg.append("text").attr("x", labW - 10).attr("y", y + rh / 2 + 4).attr("text-anchor", "end").style("fill", css("--ink")).text(name);
+      on[k].forEach((v, i) => {
+        svg.append("rect").attr("x", labW + i * cw + 3).attr("y", y).attr("width", cw - 6).attr("height", rh).attr("rx", 8)
+          .attr("fill", v ? css(cv) : css("--grid")).attr("stroke", v ? "none" : css("--ink-3")).attr("stroke-dasharray", v ? null : "3 3");
+        svg.append("text").attr("x", labW + i * cw + cw / 2).attr("y", y + rh / 2 + 4).attr("text-anchor", "middle").style("font-size", "12px")
+          .style("font-weight", 600).style("fill", v ? "#ffffff" : css("--ink-3")).text(v ? "CHF 40/Tag" : "aus");
+      });
+    });
+  }
+  const line = (sel, key, log, dom, fy, band, ref50) => {
+    const host = d3.select(sel); host.selectAll("*").remove();
+    const w = W(sel), h = 300, m = { t: 12, r: 92, b: 34, l: 50 };
+    const x = d3.scalePoint().domain([3, 6, 12]).range([m.l, w - m.r]).padding(.1);
+    const y = (log ? d3.scaleLog() : d3.scaleLinear()).domain(dom).range([h - m.b, m.t]).clamp(true);
+    const svg = host.append("svg").attr("width", w).attr("height", h).attr("role", "img").attr("aria-label", sel === "#small-total" ? "Fehler der Gesamtwirkung nach Laufzeit" : "Trefferquote Kanalvergleich nach Laufzeit");
+    if (band) svg.append("rect").attr("x", m.l).attr("width", w - m.l - m.r).attr("y", y(band[1])).attr("height", Math.abs(y(band[0]) - y(band[1]))).attr("fill", css("--ok-bg"));
+    const ax = d3.axisLeft(y).tickSize(-(w - m.l - m.r)).tickFormat(fy);
+    if (log) ax.tickValues([10, 30, 100, 300, 1000, 3000]); else ax.ticks(5);
+    svg.append("g").attr("transform", `translate(${m.l},0)`).call(ax).call(axisStyle);
+    svg.append("g").attr("transform", `translate(0,${h - m.b})`).call(d3.axisBottom(x).tickSize(0).tickPadding(8).tickFormat(v => v + " Monate")).call(g => g.select(".domain").remove());
+    if (ref50) svg.append("line").attr("x1", m.l).attr("x2", w - m.r).attr("y1", y(50)).attr("y2", y(50)).attr("stroke", css("--ink-3")).attr("stroke-dasharray", "4 3");
+    const ends = [];
+    plans.forEach(([p, cv]) => {
+      const pts = [3, 6, 12].map(mo => [mo, at(p, mo)[key]]).filter(d => d[1] != null);
+      svg.append("path").attr("d", d3.line().x(d => x(d[0])).y(d => y(d[1]))(pts)).attr("fill", "none").attr("stroke", css(cv)).attr("stroke-width", p === "switch" ? 3.2 : 2.2);
+      svg.append("g").selectAll("circle").data(pts).join("circle").attr("cx", d => x(d[0])).attr("cy", d => y(d[1])).attr("r", 4.5).attr("fill", css(cv))
+        .on("mousemove", (ev, d) => show(ev, `<b>${lab(p)}</b><br>nach ${d[0]} Monaten: ${fmt(d[1])} %`)).on("mouseleave", hide);
+      ends.push({ cv, text: short[p], y: y(pts[pts.length - 1][1]) + 4 });
+    });
+    ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
+    ends.forEach(e => svg.append("text").attr("x", w - m.r + 8).attr("y", e.y).style("font-size", "11px").style("font-weight", 600).style("fill", css(e.cv)).text(e.text));
+  };
+  line("#small-total", "total_err", true, [10, 3000], v => v + " %", [10, 30]);
+  line("#small-rank", "rank_ok", false, [30, 100], v => v + " %", [80, 100], true);
+  const sw3 = at("switch", 3), sw12 = at("switch", 12), pa12 = at("pause", 12), fl12 = at("flat", 12);
+  d3.select("#small-lede").text(`Ein Laden mit rund 60 Kunden am Tag, Google und Meta mit je CHF 20 pro Tag, die Kunden werden mit 10 % Fehler gezählt. Die Werbung bringt pro Kanal nur ein bis zwei Kunden am Tag. Laufen beide Kanäle immer, findet das Modell auch nach einem Jahr nichts (${fmt(fl12.total_err)} % Fehler). Mit einem Wechselplan schon.`);
+  d3.select("#small-take").html(`
+    <div class="good"><b>Nach 3 Monaten: lohnt Werbung überhaupt?</b><span>Mit dem Wechselplan liegt die Gesamtwirkung nach drei Monaten bei ${fmt(sw3.total_err)} % Fehler, nach einem Jahr bei ${fmt(sw12.total_err)} %.</span></div>
+    <div class="good"><b>Nach 12 Monaten: Google oder Meta?</b><span>Den günstigeren Kanal erkennt das Modell nach einem Jahr in ${fmt(sw12.rank_ok)} % der Fälle. Für die Frage, ob mehr Budget lohnt, reicht es nur beim stärkeren Kanal.</span></div>
+    <div class="warn"><b>Ganz aus schlägt halb aus</b><span>Mit normalem Budget statt doppeltem in den aktiven Wochen dauert es etwa doppelt so lang (${fmt(pa12.total_err)} % nach einem Jahr). Hoch/Tief statt An/Aus und zufällige Budgetstufen sind ungenauer.</span></div>`);
+}
+
+function renderAll() { renderHero(); renderProblem(); renderLab(); renderCalendar(); renderGrid(); renderSpeed(); renderCalc(); renderSmall(); }
+renderAll();
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(renderAll, 150); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderAll);
+new MutationObserver(renderAll).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+// gentle reveal for cards below the fold (content is visible without JS / at rest)
+if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const els = [...document.querySelectorAll("section .card, .steps > div, .verdict > div")];
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove("pre"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+  els.forEach(el => { const r = el.getBoundingClientRect(); if (r.top > innerHeight) { el.classList.add("reveal", "pre"); io.observe(el); } });
+}
+</script>
