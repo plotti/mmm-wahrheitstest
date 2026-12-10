@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from .msmp_core import PRIOR_SD, TRANSFORMS, bayes_regression
+from .msmp_core import PRIOR_SD, TRANSFORMS, aliased, bayes_regression
 
 
 @dataclass
@@ -42,7 +42,7 @@ class Fit:
 
     def t(self, name: str) -> float:
         """Posterior mean / posterior sd (|t| >= 2 ~ 95 % posterior probability for the sign)."""
-        return self.coef[name] / self.se[name] if self.se[name] > 0 else 0.0
+        return self.coef[name] / self.se[name] if 0 < self.se[name] < np.inf else 0.0
 
     def unit(self, ch: str) -> float:
         """KPI over the window per unit of beta (contribution = beta * unit)."""
@@ -93,7 +93,12 @@ def fit_mmm(df: pd.DataFrame, kpi: str, channels: list[str], controls: list[str]
     y = df[kpi].to_numpy(dtype=float)[window]
     m = np.array([(prior_mean or {}).get(n, 0.0) for n in names])
     sd = np.array([(prior_sd or {}).get(n, PRIOR_SD) for n in names])
-    beta, se, r2 = bayes_regression(X, y, m, sd)
+    # a channel that never varies cannot be told apart from the base (R's lm: NA); drop it, report it as unknown
+    order = [names.index(n) for n in ["Intercept", *controls, *channels]]
+    drop = np.zeros(len(names), dtype=bool)
+    drop[order] = aliased(X[:, order])
+    beta, se = np.zeros(len(names)), np.full(len(names), np.inf)
+    beta[~drop], se[~drop], r2 = bayes_regression(X[:, ~drop], y, m[~drop], sd[~drop])
     return Fit(channels=channels, controls=controls, coef=dict(zip(names, beta)), se=dict(zip(names, se)), r2=r2,
                window=np.asarray(window, dtype=bool), decay=decay, scale=scale, data=df,
                prior={n: (m[j], sd[j]) for j, n in enumerate(names)}, transform=transform)

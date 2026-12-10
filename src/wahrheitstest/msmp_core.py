@@ -11,6 +11,8 @@ Only the parts the test needs, copied unchanged from the port (which is checked 
 * ``bayes_regression`` (R: ``my_bayes``): normal priors on every coefficient, conjugate posterior in closed form.
   Step 1 estimates the noise variance with diffuse priors, step 2 applies the given priors. In the client models
   every prior is Prior_Mean 0, Prior_SD 1e12, so the posterior mean is the least-squares fit.
+* ``aliased``: the columns R's ``lm`` would report as NA (rank deficient). ``my_bayes`` itself would crash on them;
+  the caller drops them first and reports them as not estimable.
 """
 
 from __future__ import annotations
@@ -84,6 +86,23 @@ def adstockv2_log(x: np.ndarray, decay: float, scale: float) -> np.ndarray:
 
 
 TRANSFORMS = {"adstockv3_log": adstockv3_log, "adstockv3f_log": adstockv3f_log, "adstockv2_log": adstockv2_log}
+
+
+def aliased(X: np.ndarray, tol: float = 1e-7) -> np.ndarray:
+    """Columns that are (numerically) a combination of the ones before them, by R's dqrdc2 rule (msmp-py)."""
+    Q = np.zeros((X.shape[0], 0))
+    out = np.zeros(X.shape[1], dtype=bool)
+    for j in range(X.shape[1]):
+        col = X[:, j].astype(float)
+        norm0 = np.linalg.norm(col)
+        r = col - Q @ (Q.T @ col) if Q.shape[1] else col
+        r = r - Q @ (Q.T @ r) if Q.shape[1] else r
+        nr = np.linalg.norm(r)
+        if norm0 == 0 or nr < tol * norm0:
+            out[j] = True
+        else:
+            Q = np.column_stack([Q, r / nr])
+    return out
 
 
 def bayes_regression(X: np.ndarray, y: np.ndarray, prior_mean: np.ndarray, prior_sd: np.ndarray):

@@ -49,3 +49,14 @@ def test_adstockv3_inflates_the_last_weeks_and_v3f_does_not():
     a = C.adstockv3(np.full(30, 100.0), 0.3)
     assert abs(a[15] - 100) < 1 and a[-1] > 200
     np.testing.assert_allclose(C.adstockv3f(np.full(30, 100.0), 0.3)[20:], 100, atol=0.1)
+
+
+def test_a_channel_that_never_varies_is_reported_as_unknown():
+    import pandas as pd
+    from wahrheitstest.mmm import fit_mmm
+    rng = np.random.default_rng(0)
+    df = pd.DataFrame({"a": np.full(60, 50.0), "b": rng.gamma(2, 25, 60), "kpi": rng.normal(100, 5, 60)})
+    df.loc[0, "a"] = 0.0                     # still constant after the first week, but not exactly collinear
+    fit = fit_mmm(df, "kpi", ["a", "b"], [], np.arange(60) >= 10, {"a": 0.9, "b": 0.5})
+    assert fit.se["a"] == np.inf and fit.coef["a"] == 0 and fit.t("a") == 0
+    assert np.isfinite(fit.se["b"])
