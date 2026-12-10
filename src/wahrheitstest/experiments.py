@@ -22,8 +22,8 @@ def _pmap(fn, jobs, n_jobs):
         return list(ex.map(fn, jobs, chunksize=2))
 
 
-def fit_weekly(df: pd.DataFrame, window: np.ndarray):
-    return fit_mmm(df, "kpi", KEYS, ["season"], window, DECAYS)
+def fit_weekly(df: pd.DataFrame, window: np.ndarray, transform: str = "adstockv3f_log"):
+    return fit_mmm(df, "kpi", KEYS, ["season"], window, DECAYS, transform=transform)
 
 
 def compare(df: pd.DataFrame, window: np.ndarray, fit) -> list[dict]:
@@ -102,6 +102,51 @@ def design_study(seeds: int = 40, n_jobs: int = 4) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+# ---------------------------------------------------------------- msmp against a full Bayesian MMM (pymc-marketing)
+
+MODELS = {"msmp_v3": "msmp mit adstockv3 (bis Dez. 2026)", "msmp": "msmp korrigiert (adstockv3f)",
+          "pymc": "pymc-marketing"}
+
+
+def _model_run(args) -> list[dict]:
+    plan, seed, model = args
+    df, sim = T.simulate(plan, seed)
+    if model == "pymc":
+        from .pymc_mmm import fit_pymc
+        fit = fit_pymc(df, "kpi", KEYS, ["season"], plan.window, seed=seed)
+        extra = {"divergences": fit.divergences, "rhat": fit.rhat}
+    else:
+        fit = fit_weekly(df, plan.window, "adstockv3_log" if model == "msmp_v3" else "adstockv3f_log")
+        extra = {"divergences": 0, "rhat": 1.0}
+    rows = compare(df, plan.window, fit)
+    for r in rows:
+        r.update(plan=plan.name, label=plan.label, seed=seed, model=model, r2=fit.r2, **extra)
+        r["decay_est"] = fit.decay(r["channel"]) if model == "pymc" else DECAYS[r["channel"]]
+        r["curve_true"], r["curve_est"] = list(np.round(r["curve_true"], 2)), list(np.round(r["curve_est"], 2))
+    return rows
+
+
+def compare_runs(seeds: int = 20, n_jobs: int = 4, models=tuple(MODELS)) -> pd.DataFrame:
+    """The core plans with each model on the same simulated data: one row per run and channel."""
+    plans = [p for exp, p in study_plans() if exp == "C"]
+    jobs = [(p, s, m) for p in plans for s in range(seeds) for m in models]
+    return pd.DataFrame([r for rs in _pmap(_model_run, jobs, n_jobs) for r in rs])
+
+
+def summarize_runs(raw: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for (plan, model), g in raw.groupby(["plan", "model"], sort=False):
+        q, fl = quality(g), quality(g, ["tv", "ooh"])
+        rows.append({"plan": plan, "label": g.label.iloc[0], "model": model, **q, "flights_err": fl["err"],
+                     "r2": float(g.groupby("seed").r2.first().median()),
+                     "divergences": float(g.groupby("seed").divergences.first().median()),
+                     "rhat_max": float(g.rhat.max())})
+    order = {m: i for i, m in enumerate(MODELS)}
+    out = pd.DataFrame(rows)
+    return out.sort_values(["plan", "model"], key=lambda c: c.map(order) if c.name == "model" else c.map(
+        {p: i for i, p in enumerate(dict.fromkeys(raw.plan))})).reset_index(drop=True)
+
+
 # ---------------------------------------------------------------- how fast after the start?
 
 def _rollout(args) -> list[dict]:
@@ -177,7 +222,7 @@ def _small(args) -> list[dict]:
     keys = [c.key for c in T.SMALL_CHANNELS]
     scale = {k: 0.5 / max(float(np.median(df.loc[df[k] > 0, k])), 1e-9) for k in keys}
     controls = [c for c in df.columns if c.startswith("wd_")] + ["season"]
-    fit = fit_mmm(df, "kpi", keys, controls, w, {k: 0.5 for k in keys}, scale)
+    fit = fit_mmm(df, "kpi", keys, controls, w, {k: 0.5 for k in keys}, scale, transform="adstockv2_log")
     rows = []
     for ch in T.SMALL_CHANNELS:
         x = df[ch.key].to_numpy(dtype=float)

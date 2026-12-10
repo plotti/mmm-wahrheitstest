@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from . import experiments as X
+from . import msmp_core as C
 from . import truth as T
 
 TEMPLATE = Path(__file__).with_name("template.html")
@@ -53,6 +54,44 @@ def _design(key: str, plan: T.Plan, seeds: int, n_jobs: int) -> dict:
     return out
 
 
+def _versus(results: Path) -> dict | None:
+    """msmp against pymc-marketing, if ``wahrheitstest --pymc`` has been run."""
+    if not (results / "model_compare.csv").exists():
+        return None
+    sm = pd.read_csv(results / "model_compare.csv")
+    raw = pd.read_csv(results / "model_compare_runs.csv")
+    plans = list(dict.fromkeys(sm["plan"]))
+    out = {"seeds": int(raw.seed.nunique()), "plans": [{"key": k, "label": sm.loc[sm.plan == k, "label"].iloc[0]}
+                                                       for k in plans], "summary": [], "runs": {}, "decay": {}}
+    for r in sm.itertuples():
+        out["summary"].append({"plan": r.plan, "model": r.model, "err": round(r.err, 1), "sign": round(r.sign, 1),
+                               "false_sure": round(r.false_sure, 1), "within30": round(r.within30, 1),
+                               "flights_err": round(r.flights_err, 1), "r2": round(r.r2, 3),
+                               "divergences": round(r.divergences, 0), "rhat_max": round(r.rhat_max, 3)})
+    for (plan, model), g in raw.groupby(["plan", "model"]):
+        out["runs"].setdefault(plan, {})[model] = {c: _r(g.loc[g.channel == c].sort_values("seed").err, 1)
+                                                   for c in T.ALWAYS_ON}
+    pm = raw[raw.model == "pymc"]
+    for plan, g in pm.groupby("plan"):
+        out["decay"][plan] = {c: round(float(g.loc[g.channel == c, "decay_est"].median()), 2)
+                              for c in [ch.key for ch in T.CHANNELS]}
+    # how much the always-on channels' model input moves within the window (sd / mean), median over runs
+    out["signal"] = {}
+    for exp, plan in X.study_plans():
+        if plan.name not in plans:
+            continue
+        cv = []
+        for seed in range(out["seeds"]):
+            df, _ = T.simulate(plan, seed)
+            for k in T.ALWAYS_ON:
+                f = C.adstockv3f_log(df[k].to_numpy(dtype=float), X.DECAYS[k], 1e-4)[plan.window]
+                cv.append(f.std() / f.mean())
+        out["signal"][plan.name] = round(float(np.median(cv)) * 100, 1)
+    const = np.full(30, 100.0)
+    out["adstock_end"] = {"v3": _r(C.adstockv3(const, 0.3)[-8:], 0), "v3f": _r(C.adstockv3f(const, 0.3)[-8:], 0)}
+    return out
+
+
 def data(results: Path, seeds: int, n_jobs: int = 4) -> dict:
     st = pd.read_csv(results / "design_study.csv")
     ro = pd.read_csv(results / "rollout.csv")
@@ -86,7 +125,7 @@ def data(results: Path, seeds: int, n_jobs: int = 4) -> dict:
     small = [{k: (round(v, 3) if isinstance(v, float) else v) for k, v in row.items()} for row in sm.to_dict("records")]
     return {"channels": channels, "designs": {k: _design(k, p, seeds, n_jobs) for k, p in PLANS.items()},
             "study": study, "rollout": rollout, "roas": roas, "small": small, "small_plans": T.SMALL_PLANS,
-            "composition": composition, "rec": REC, "rec_alt": REC_ALT, "rec_two": REC_TWO, "seeds": seeds,
+            "composition": composition, "versus": _versus(results), "rec": REC, "rec_alt": REC_ALT, "rec_two": REC_TWO, "seeds": seeds,
             "truth": {"base": T.BASE, "season": T.SEASON_AMP, "noise": T.NOISE_SD}}
 
 

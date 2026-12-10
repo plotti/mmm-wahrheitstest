@@ -1,6 +1,7 @@
 import numpy as np
 
 from wahrheitstest import experiments as X
+from wahrheitstest import msmp_core as C
 from wahrheitstest import truth as T
 from wahrheitstest.mmm import optimize
 
@@ -17,7 +18,7 @@ def test_pauses_make_always_on_channels_measurable():
     flat = X.quality(X.robustness(T.Plan("flat", "flat"), 8, n_jobs=1))
     pulse = X.quality(X.robustness(T.Plan("p", "p", "pulse", 1, 4, 2, True, 52), 8, n_jobs=1))
     assert pulse["err"] < flat["err"] / 4
-    assert pulse["sign"] >= 90 > flat["sign"]
+    assert pulse["sign"] > flat["sign"] + 15
 
 
 def test_optimizer_keeps_the_total_budget():
@@ -34,3 +35,17 @@ def test_small_budget_switch_beats_always_on():
     flat = [r for s in range(6) for r in X._small(("flat", 365, 0.1, s))]
     err = lambda rs: np.median([abs(r["err"]) for r in rs if r["channel"] == "google"])
     assert err(rows) < err(flat) / 5
+
+
+def test_msmp_with_client_priors_is_least_squares():
+    rng = np.random.default_rng(0)
+    X = np.column_stack([rng.normal(size=100), rng.normal(size=100), np.ones(100)])
+    y = X @ [2.0, -1.0, 10.0] + rng.normal(size=100)
+    b, se, r2 = C.bayes_regression(X, y, np.zeros(3), np.full(3, C.PRIOR_SD))
+    np.testing.assert_allclose(b, np.linalg.lstsq(X, y, rcond=None)[0], atol=1e-8)
+
+
+def test_adstockv3_inflates_the_last_weeks_and_v3f_does_not():
+    a = C.adstockv3(np.full(30, 100.0), 0.3)
+    assert abs(a[15] - 100) < 1 and a[-1] > 200
+    np.testing.assert_allclose(C.adstockv3f(np.full(30, 100.0), 0.3)[20:], 100, atol=0.1)

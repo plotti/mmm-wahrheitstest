@@ -10,6 +10,11 @@ dependencies = ["numpy>=1.26", "pandas>=2.2"]
 [project.scripts]
 wahrheitstest = "wahrheitstest.cli:main"
 
+[project.optional-dependencies]
+pymc = [
+    "pymc-marketing>=0.19.2",
+]
+
 [dependency-groups]
 dev = ["pytest>=8"]
 

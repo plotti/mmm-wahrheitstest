@@ -50,6 +50,8 @@ git clone https://github.com/plotti/mmm-wahrheitstest
 cd mmm-wahrheitstest
 uv run wahrheitstest          # alle Studien (~30 s mit 8 Kernen) und docs/index.html
 uv run wahrheitstest --site   # nur die Seite aus results/ neu bauen
+uv run --extra pymc wahrheitstest --models  # msmp gegen pymc-marketing (Kernpläne, 20 Seeds, ~30 min)
+uv run wahrheitstest --models msmp,msmp_v3   # nur die msmp-Varianten neu, pymc-Läufe bleiben
 uv run pytest
 ```
 
@@ -67,7 +69,9 @@ print(X.quality(X.robustness(plan, seeds=40)))
 | Datei | Inhalt |
 |---|---|
 | `src/wahrheitstest/truth.py` | die erfundene Wahrheit: Kanäle, Formel, Budgetpläne, Tagesdaten für kleine Budgets |
-| `src/wahrheitstest/mmm.py` | das Modell: geometrischer Adstock, Log-Sättigung, bayesianische Regression mit Posterior, Response Curves, Budget-Optimierung |
+| `src/wahrheitstest/msmp_core.py` | Kern von msmp, unserem Kundenmodell: `adstockv3`, Log-Sättigung, `my_bayes` (1:1 aus dem R-Original portiert) |
+| `src/wahrheitstest/mmm.py` | msmp auf die Testdaten angewandt: Fit, Response Curves, Budget-Optimierung |
+| `src/wahrheitstest/pymc_mmm.py` | der Herausforderer: pymc-marketing MMM mit geschätzter Nachwirkung und Sättigung, NUTS-Sampling |
 | `src/wahrheitstest/experiments.py` | alle Studien: Pläne, Pausenlänge × Rhythmus, Einführungstempo, ROAS, kleine Budgets |
 | `src/wahrheitstest/site.py`, `template.html` | die Seite in `docs/` (d3, eine Datei) |
 | `results/*.csv` | die Ergebnisse, aus denen die Seite gebaut wird |
@@ -82,12 +86,59 @@ Hill:     a^α / (a^α + K^α)
 
 ### Das Modell
 
-Bewusst ein einfaches, verbreitetes MMM: pro Kanal `log(1 + s · decay · Adstock(Spend))` mit den
-Nachwirkungs-Werten, die eine Analystin ohne Vorwissen ansetzen würde, Saison als Kontrollvariable. Geschätzt wird
-bayesianisch (konjugiertes Normalmodell): Jeder Kanal bekommt einen breiten Prior um null, das Modell weiss also
-nichts über die Wahrheit, und liefert eine Posterior mit Mittelwert und Unsicherheit. Es kennt die Hill-Form der
-Wahrheit nicht. Die Fehler entstehen also so, wie sie auch in
-der Praxis entstehen: durch zu wenig Variation in den Daten und eine Modellform, die die Wirklichkeit nur annähert.
+Getestet wird **msmp**, das MMM, das wir bei Kunden einsetzen (ursprünglich R, nach Python portiert und Zahl für Zahl
+gegen das Original geprüft). Pro Kanal `log(1 + Scale · adstockv3f(Spend, decay))` mit den Nachwirkungs-Werten, die
+eine Analystin ohne Vorwissen ansetzen würde, Saison als Kontrollvariable, geschätzt mit `my_bayes`: einer
+bayesianischen Regression mit Normal-Priors in geschlossener Form. Wie in unseren Kundenmodellen sind alle Priors
+`mean 0, sd 1e12`. Die Posterior-Mittelwerte sind damit identisch mit einer gewöhnlichen Regression (OLS); das
+Bayes-Gerüst liefert die Unsicherheit dazu. Nachwirkung und Sättigung schätzt msmp nicht. Es kennt die Hill-Form der
+Wahrheit nicht. Die Fehler entstehen also so, wie sie auch in der Praxis entstehen: durch zu wenig Variation in den
+Daten und eine Modellform, die die Wirklichkeit nur annähert.
+
+**Ein Fehler, den der Test gefunden hat.** Das ursprüngliche `adstockv3` skaliert jeden Impuls so, dass seine Wirkung
+über die *restliche* Datenreihe dem Impuls entspricht. Am Ende der Daten wird die Nachwirkung dadurch aufgebläht
+(konstanter Spend 100, decay 0.3: die letzte Woche steht bei 204). Mit dem Pausen-Plan stimmte das Vorzeichen deshalb
+nur in 76 % statt 99 % der Fälle. `adstockv3f` normiert jeden Impuls über sein ganzes Profil und ist seit Dezember 2026
+in msmp. Alle Ergebnisse oben sind damit gerechnet; die alte Fassung läuft in der Modell-Gegenüberstellung als
+`msmp_v3` mit.
+
+### Der Herausforderer: volles Bayes mit pymc-marketing
+
+`pymc_mmm.py` rechnet dieselben Daten mit dem MMM von [pymc-marketing](https://www.pymc-marketing.io) (geometrischer
+Adstock bis 8 Wochen, logistische Sättigung, Saison als Kontrolle), so wie man es out of the box bekommt: mit den
+Default-Priors, Nachwirkung und Sättigung pro Kanal mitgeschätzt, Posterior per NUTS (4 Ketten à 500 Draws).
+Medienwirkungen sind dort per Prior positiv; ein falsches Vorzeichen ist also ausgeschlossen. Daten sind dieselben
+Simulationen (gleiche Seeds) wie für msmp, nur die fünf Kernpläne mit 20 Durchläufen, weil ein Fit rund 20 s statt
+0.2 s dauert.
+
+| Budgetplan (20 Durchläufe) | msmp bisher (adstockv3) | msmp korrigiert | pymc-marketing | Flights: msmp / pymc |
+|---|---|---|---|---|
+| gleichbleibend | 400 % | 539 % | 478 % | 31 % / 15 % |
+| ±20 % zufällig | 140 % | 118 % | 323 % | 31 % / 14 % |
+| ±50 % zufällig | 84 % | 69 % | 53 % | 33 % / 14 % |
+| ±20 % gegenläufig | 152 % | 118 % | 388 % | 31 % / 15 % |
+| **4 Wochen Pause pro Kanal und Jahr** | 53 % | **48 %** | **29 %** | 33 % / 12 % |
+
+Typischer Fehler der Kanal-Rendite bei Social, SEA und Display. Ohne Variation ist auch volles Bayes blind; es
+überschätzt dann systematisch, weil die Default-Priors grosse Effekte zulassen und Medienwirkung positiv erzwingen.
+Mit Pausen und bei den Flights holt es deutlich mehr heraus, weil es die Sättigungskurve schätzt statt sie
+anzunehmen.
+
+### Warum kommt eine gewöhnliche Regression so weit?
+
+Der Plan macht den grossen Unterschied, das Modell den kleinen: Pausen senken den Fehler von msmp um den Faktor 11
+(539 % → 48 %), das volle Bayes-Modell danach noch um den Faktor 1.7 (48 % → 29 %).
+
+1. **Die Grundform stimmt.** Die Wahrheit ist additiv (Grundniveau + Saison + Kanäle + unabhängiger Zufall). Nach der
+   Transformation pro Kanal ist das eine lineare Regression; bei exakter Form wäre OLS die genaueste unverzerrte
+   Schätzung (Gauss-Markov). Ein Bayes-Modell mit flachen Priors landet beim selben Ergebnis.
+2. **Die Nachwirkung muss nicht genau stimmen.** Die Rendite ist eine Summe über zwei Jahre; ob die Wirkung in der
+   Werbewoche oder drei Wochen später kommt, ändert die Summe kaum.
+3. **Der Logarithmus reicht im genutzten Bereich.** Zwischen null und dem heutigen Budget krümmen sich Log und
+   S-Kurve ähnlich. Erst bei nie gefahrenen Budgets (3×) überschätzt msmp die Always-on-Kanäle etwa um das Doppelte.
+4. **Entscheidend ist die Schwankung im Signal.** Bei gleichbleibenden Budgets schwankt der Modell-Input eines
+   Always-on-Kanals im Fenster um rund 2 %, mit Pausen um rund 17 %. Eine Konstante ist vom Grundniveau nicht zu
+   unterscheiden, mit keiner Methode. Ein besseres Modell kann fehlende Schwankung nur mit Annahmen auffüllen.
 
 ## Grenzen
 
