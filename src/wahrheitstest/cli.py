@@ -2,8 +2,8 @@
 
     uv run wahrheitstest            # all studies (~1-2 min with 8 cores) + docs/index.html
     uv run wahrheitstest --site     # only rebuild the page from results/
-    uv run --extra pymc wahrheitstest --models   # msmp (old and fixed) against pymc-marketing (~30 min)
-    uv run wahrheitstest --models msmp,msmp_v3   # only the msmp variants, pymc runs are kept
+    uv run --extra pymc wahrheitstest --models   # msmp against pymc-marketing (~30 min)
+    uv run wahrheitstest --models msmp           # only msmp, pymc runs are kept
 """
 
 from __future__ import annotations
@@ -59,8 +59,8 @@ def main() -> None:
     ap.add_argument("--seeds", type=int, default=40)
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
     ap.add_argument("--site", action="store_true", help="only rebuild docs/index.html")
-    ap.add_argument("--models", nargs="?", const=",".join(X.MODELS), default=None,
-                    help="only the model comparison, e.g. msmp,msmp_v3,pymc (pymc needs --extra pymc)")
+    ap.add_argument("--models", nargs="?", const="msmp,pymc", default=None,
+                    help="only the model comparison: msmp,pymc (default), msmp_v3 = msmp before the adstock fix")
     ap.add_argument("--model-seeds", type=int, default=20)
     a = ap.parse_args()
     if a.models:

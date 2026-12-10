@@ -54,19 +54,34 @@ def _design(key: str, plan: T.Plan, seeds: int, n_jobs: int) -> dict:
     return out
 
 
+VERSUS_MODELS = ["msmp", "pymc"]
+
+
 def _versus(results: Path) -> dict | None:
-    """msmp against pymc-marketing, if ``wahrheitstest --pymc`` has been run."""
+    """msmp (plain regression) against pymc-marketing (full Bayes), if ``wahrheitstest --models`` has been run."""
     if not (results / "model_compare.csv").exists():
         return None
     sm = pd.read_csv(results / "model_compare.csv")
     raw = pd.read_csv(results / "model_compare_runs.csv")
+    sm, raw = sm[sm.model.isin(VERSUS_MODELS)], raw[raw.model.isin(VERSUS_MODELS)]
     plans = list(dict.fromkeys(sm["plan"]))
     out = {"seeds": int(raw.seed.nunique()), "plans": [{"key": k, "label": sm.loc[sm.plan == k, "label"].iloc[0]}
                                                        for k in plans], "summary": [], "runs": {}, "decay": {}}
+    # decisions: is the order of the always-on channels right, is the best channel found?
+    dec = {}
+    for (plan, model, seed), g in raw.groupby(["plan", "model", "seed"]):
+        g = g.set_index("channel")
+        ao = g.loc[T.ALWAYS_ON]
+        pairs = [(a, b) for i, a in enumerate(T.ALWAYS_ON) for b in T.ALWAYS_ON[i + 1:]]
+        ok = np.mean([np.sign(ao.roi_est[a] - ao.roi_est[b]) == np.sign(ao.roi_true[a] - ao.roi_true[b])
+                      for a, b in pairs])
+        dec.setdefault((plan, model), []).append((ok, g.roi_est.idxmax() == g.roi_true.idxmax()))
     for r in sm.itertuples():
+        d = np.array(dec[(r.plan, r.model)], dtype=float)
         out["summary"].append({"plan": r.plan, "model": r.model, "err": round(r.err, 1), "sign": round(r.sign, 1),
                                "false_sure": round(r.false_sure, 1), "within30": round(r.within30, 1),
                                "flights_err": round(r.flights_err, 1), "r2": round(r.r2, 3),
+                               "order": round(float(d[:, 0].mean()) * 100, 0), "best": round(float(d[:, 1].mean()) * 100, 0),
                                "divergences": round(r.divergences, 0), "rhat_max": round(r.rhat_max, 3)})
     for (plan, model), g in raw.groupby(["plan", "model"]):
         out["runs"].setdefault(plan, {})[model] = {c: _r(g.loc[g.channel == c].sort_values("seed").err, 1)
@@ -87,8 +102,18 @@ def _versus(results: Path) -> dict | None:
                 f = C.adstockv3f_log(df[k].to_numpy(dtype=float), X.DECAYS[k], 1e-4)[plan.window]
                 cv.append(f.std() / f.mean())
         out["signal"][plan.name] = round(float(np.median(cv)) * 100, 1)
-    const = np.full(30, 100.0)
-    out["adstock_end"] = {"v3": _r(C.adstockv3(const, 0.3)[-8:], 0), "v3f": _r(C.adstockv3f(const, 0.3)[-8:], 0)}
+    if (results / "roas_models.csv").exists():
+        rm = pd.read_csv(results / "roas_models.csv")
+        out["roas"] = [{"tilt": float(t), "model": m, "median": round(float(g.uplift.median()), 1),
+                        "p25": round(float(g.uplift.quantile(.25)), 1), "p75": round(float(g.uplift.quantile(.75)), 1),
+                        "best": round(float(g.best.median()), 1), "loss": round(float((g.uplift < 0).mean() * 100), 0),
+                        "promised": round(float(g.promised.median()), 1),
+                        "n": int(len(g))} for (t, m), g in rm.groupby(["tilt", "model"])]
+    if (results / "timing.json").exists():
+        out["timing"] = json.loads((results / "timing.json").read_text())
+        n = len(X.study_plans()) * 40 + 4 * 40 + len(T.PROGRAMS) * 40 * 11 + 6 * 40      # weekly models on this page
+        out["timing"].update(fits=n, hours_pymc=round(n * out["timing"]["pymc_s"] / 3600, 0),
+                             seconds_msmp=round(n * out["timing"]["msmp_s"], 0))
     return out
 
 

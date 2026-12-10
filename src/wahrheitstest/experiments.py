@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 
@@ -183,9 +184,18 @@ MIX = {0.0: "gut verteilt", 0.2: "typisch", 0.4: "deutlich schief"}
 
 
 def _roas(args) -> dict:
-    plan, seed = args
+    plan, seed, *model = args
+    model = model[0] if model else "msmp"
     df, sim = T.simulate(plan, seed)
-    rows = compare(df, plan.window, fit_weekly(df, plan.window))
+    if model == "pymc":
+        from .pymc_mmm import fit_pymc
+        t0 = time.time()
+        fit = fit_pymc(df, "kpi", KEYS, ["season"], plan.window, seed=seed)
+    else:
+        t0 = time.time()
+        fit = fit_weekly(df, plan.window)
+    seconds = time.time() - t0
+    rows = compare(df, plan.window, fit)
     spend = {r["channel"]: r["spend"] for r in rows}
     true_c = {r["channel"]: (T.MULTS, r["curve_true"]) for r in rows}
     est_c = {r["channel"]: (T.MULTS, r["curve_est"]) for r in rows}
@@ -195,7 +205,8 @@ def _roas(args) -> dict:
     plan_model, plan_best = optimize(est_c, spend), optimize(true_c, spend)
     promised = sum(f(est_c, k, plan_model.get(k, 1.0)) - f(est_c, k, 1.0) for k in est_c) / max(
         1e-9, sum(f(est_c, k, 1.0) for k in est_c))
-    return {"plan": plan.pattern, "tilt": plan.tilt, "seed": seed, "uplift": gain(plan_model) / now * 100,
+    return {"plan": plan.pattern, "tilt": plan.tilt, "seed": seed, "model": model, "seconds": seconds,
+            "uplift": gain(plan_model) / now * 100,
             "best": gain(plan_best) / now * 100, "promised": promised * 100}
 
 
@@ -211,6 +222,13 @@ def roas_study(seeds: int = 40, n_jobs: int = 4) -> pd.DataFrame:
                      "p25": g.uplift.quantile(.25), "p75": g.uplift.quantile(.75),
                      "loss": (g.uplift < 0).mean() * 100, "promised": g.promised.median(), "best": g.best.median()})
     return pd.DataFrame(rows)
+
+
+def roas_models(seeds: int = 20, n_jobs: int = 4, tilts=(0.2, 0.4), models=("msmp", "pymc")) -> pd.DataFrame:
+    """Budget reallocation after each model, pause plan, same data: what does the simpler model cost in ROAS?"""
+    jobs = [(replace(T.Plan("pulse", "Pausen", "pulse", 1, 4, 2, True, 52), tilt=t), s, m)
+            for t in tilts for s in range(seeds) for m in models]
+    return pd.DataFrame(_pmap(_roas, jobs, n_jobs))
 
 
 # ---------------------------------------------------------------- small budgets (daily)

@@ -18,7 +18,7 @@
   --p-flat: #9aa1aa; --p-shift: #eb6834; --p-pulse: #1baf7a; --ok-bg: #e2f2e8; --ok: #0f7b3e; --bad: #c0362c;
   --lab-bg: #0e141b; --lab-surface: #161e27; --lab-ink: #eef2f6; --lab-ink-2: #a9b4c1; --lab-line: #27323f; --lab-grid: #1d2732; --lab-ok: #14382a;
   --t-base: #9aa1aa; --t-season: #7fb0ff; --t-ad: #1baf7a; --t-sat: #eda100; --t-beta: #e87ba4; --t-noise: #c9d1da;
-  --m-old: #7d8692; --m-msmp: #e2e7ed; --m-pymc: #8fb8ff;
+  --m-msmp: #e2e7ed; --m-pymc: #8fb8ff;
   --c-tv: #3987e5; --c-ooh: #d95926; --c-social: #199e70; --c-sea: #c98500; --c-display: #d55181;
   --f-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
   --f-body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
@@ -177,24 +177,23 @@ th { color: var(--lab-ink-2); font-weight: 500; }
 .hits .dots { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; max-width: 260px; }
 .hit { display: inline-block; width: 100%; aspect-ratio: 1; border-radius: 50%; }
 .hits-legend .hit { width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
-.vs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 28px; margin-top: 14px; }
+.vs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 36px; margin-top: 14px; }
 .vs-grid .col > .eyebrow { display: block; border-bottom: 3px solid; padding-bottom: 6px; margin-bottom: 4px; }
 .vs-grid .plan { display: grid; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--lab-line); }
 .vs-grid .plan b { font-size: .85rem; color: var(--lab-ink); display: flex; justify-content: space-between; gap: 8px; }
 .vs-grid .plan b span { font-weight: 400; color: var(--lab-ink-2); }
 .vs-grid .dots { display: grid; grid-template-columns: repeat(30, 1fr); gap: 2px; max-width: 320px; }
-.endrow { display: grid; grid-template-columns: 7.5em repeat(8, minmax(0, 1fr)); gap: 4px; align-items: center; font: 500 .85rem var(--f-mono); margin: 4px 0; }
-.endrow span { text-align: center; padding: 4px 0; border-radius: 4px; background: var(--lab-grid); color: var(--lab-ink); }
-.endrow b { font: 600 .85rem var(--f-body); color: var(--lab-ink-2); }
 .factor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 14px 0; }
 .factor div { border-top: 3px solid var(--lab-line); padding-top: 10px; }
+.factor.three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 8px 0 18px; }
 .factor b { display: block; font: 800 1.8rem/1.1 var(--f-display); color: var(--lab-ink); }
 .factor small { color: var(--lab-ink-2); font-size: .85rem; }
 .why { display: grid; gap: 14px; counter-reset: why; }
 .why > div { padding-left: 2.2em; position: relative; }
 .why > div::before { counter-increment: why; content: counter(why); position: absolute; left: 0; top: .1em; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--lab-line); color: var(--lab-ink); font: 700 .8rem/1.5em var(--f-body); text-align: center; }
+@media (max-width: 900px) { .factor.three { grid-template-columns: 1fr; } }
 @media (max-width: 900px) { .vs-grid { grid-template-columns: 1fr; } }
-@media (max-width: 640px) { .endrow { grid-template-columns: repeat(8, minmax(0, 1fr)); font-size: .72rem; } .endrow b { grid-column: 1 / -1; } .factor { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .factor { grid-template-columns: 1fr; } }
 .hits-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .85rem; color: var(--lab-ink-2); margin-top: 8px; }
 .hit.good { background: #3ecf8e; } .hit.mid { background: #f2b84b; } .hit.bad { background: #ff6b5e; }
 @media (max-width: 760px) { .hits { grid-template-columns: 1fr; } }
@@ -416,20 +415,24 @@ svg .gl { stroke: var(--grid); }
 
   <div id="vs-bayes" class="vs-wrap">
   <div class="head part" style="margin-bottom:8px">
-    <div class="eyebrow">Teil 5 · Welches Modell?</div>
-    <h2>Ein besseres Modell rettet keinen schlechten Plan.</h2>
+    <div class="eyebrow">Teil 5 · Reicht eine einfache Regression?</div>
+    <h2>Eine einfache Regression reicht, wenn der Plan stimmt.</h2>
     <p class="lede" id="vs-lede"></p>
   </div>
+  <div class="factor three" id="vs-facts"></div>
 
-  <div class="card"><h3>Dieselben Daten, drei Modelle</h3>
+  <div class="card"><h3>Dieselben Daten, zwei Modelle</h3>
     <p class="cap" id="vs-cap"></p>
     <div class="hits-legend"><span><i class="hit good"></i>nah dran (höchstens 30 % daneben)</span><span><i class="hit mid"></i>grob richtig (30–100 % daneben)</span><span><i class="hit bad"></i>unbrauchbar (mehr als doppelt so hoch oder falsches Vorzeichen)</span></div>
     <div class="vs-grid" id="vs-grid"></div></div>
 
-  <div class="card"><h3>Die Zahlen</h3><p class="cap">Always-on-Kanäle (Social, SEA, Display): typischer Fehler, Vorzeichen, fälschlich gesichert. Flights (TV, OOH): typischer Fehler. Dazu Fit (R²) und beim Sampling von pymc-marketing die Divergenzen (Median je Lauf, von 2'000 Draws).</p><div class="tw" id="vs-table"></div></div>
+  <div class="card"><h3>Was zählt: die Entscheidung</h3>
+    <p class="cap">Ein MMM soll sagen, welcher Kanal mehr bringt und wohin das Budget soll. Reihenfolge: Wie oft ordnet das Modell zwei Always-on-Kanäle richtig (welcher hat die höhere Rendite)? Bester Kanal: Wie oft erkennt es den Kanal mit der höchsten Rendite? Fehler: wie weit die geschätzte Rendite von Social, SEA und Display im Mittel daneben liegt, bei TV und OOH separat.</p>
+    <div class="tw" id="vs-table"></div>
+    <div id="vs-roas" style="min-width:0"></div></div>
 
   <div class="split">
-    <div class="card prose" id="vs-bug"></div>
+    <div class="card prose" id="vs-cost"></div>
     <div class="card prose" id="vs-pymc"></div>
   </div>
 
@@ -1221,20 +1224,26 @@ function renderModelPart() {
   }
 }
 
-// ---------- part 5: which model? msmp (old adstock, fixed) against pymc-marketing
-const MODELS = { msmp_v3: { label: "msmp bisher (adstockv3)", col: "--m-old" }, msmp: { label: "msmp korrigiert", col: "--m-msmp" },
-                 pymc: { label: "pymc-marketing (volles Bayes)", col: "--m-pymc" } };
+// ---------- part 5: does a plain regression (msmp) do? against a full Bayesian MMM (pymc-marketing)
+const MODELS = { msmp: { label: "Einfache Regression (msmp)", short: "Regression", col: "--m-msmp" },
+                 pymc: { label: "Volles Bayes (pymc-marketing)", short: "Volles Bayes", col: "--m-pymc" } };
 function renderVersus() {
   const V = D.versus;
   if (!V) { d3.select("#vs-bayes").style("display", "none"); return; }
   const S = (plan, model) => V.summary.find(r => r.plan === plan && r.model === model);
-  const models = Object.keys(MODELS).filter(m => V.summary.some(r => r.model === m));
+  const models = Object.keys(MODELS);
   const cls = e => Math.abs(e) <= 30 ? "good" : Math.abs(e) <= 100 ? "mid" : "bad";
   const txt = e => e < -100 ? "falsches Vorzeichen" : `${e > 0 ? "+" : ""}${fmt(e)} % daneben`;
-  const flat = V.plans[0].key, pulse = V.plans[V.plans.length - 1].key, plab = k => V.plans.find(p => p.key === k).label;
+  const flat = V.plans[0].key, pulse = V.plans[V.plans.length - 1].key;
+  const o = S(pulse, "msmp"), b = S(pulse, "pymc"), of = S(flat, "msmp"), bf = S(flat, "pymc"), tm = V.timing;
+  const roas = t => V.roas && { o: V.roas.find(r => Math.abs(r.tilt - t) < 1e-9 && r.model === "msmp"), b: V.roas.find(r => Math.abs(r.tilt - t) < 1e-9 && r.model === "pymc") };
+  const R2 = roas(0.2);
 
-  d3.select("#vs-lede").html(`Bis hier haben wir alles mit <b>msmp</b> gerechnet, dem Modell aus unseren Kundenprojekten. Ist das der Grund, warum Always-on-Kanäle nicht messbar sind? Wir lassen dieselben Daten gegen ein volles bayesianisches MMM laufen: <b>pymc-marketing</b>, das schätzt auch Nachwirkung und Sättigung pro Kanal und zieht die Posterior per Sampling. Dazu kommt msmp in der Fassung, die bis Dezember 2026 im Einsatz war, mit einem Fehler, den dieser Test gefunden hat.`);
-  d3.select("#vs-cap").html(`Die fünf Strategien aus Teil 3 und 4, je ${V.seeds} Durchläufe. Jeder Punkt: die Rendite eines Always-on-Kanals in einem Durchlauf, verglichen mit der Wahrheit. Alle drei Modelle sehen in jedem Durchlauf exakt dieselben Daten.`);
+  d3.select("#vs-lede").html(`Alles bis hier hat <b>msmp</b> gerechnet, das Modell aus unseren Kundenprojekten. Technisch ist es eine <b>gewöhnliche lineare Regression</b> (Kleinste Quadrate, OLS): Wie lange Werbung nachwirkt und wie schnell sie sättigt, legen wir vorab fest (die Annahmen aus Teil 2). Das Modell schätzt nur noch eine Wirkungsstärke pro Kanal, in Sekundenbruchteilen. Moderne MMMs wie Googles Meridian oder <b>pymc-marketing</b> schätzen alles gemeinsam, auch Nachwirkung und Sättigung, als volles bayesianisches Modell, das per Sampling gerechnet wird. Lohnt sich der Aufwand? Wir geben beiden exakt dieselben Daten.`);
+  d3.select("#vs-facts").html(`<div><b>${fmt(o.order)} % / ${fmt(b.order)} %</b><small>Kanäle richtig gereiht mit Pausen: Regression / volles Bayes</small></div>` +
+    (R2 && R2.o ? `<div><b>+${fmt(R2.o.median, 1)} % / +${fmt(R2.b.median, 1)} %</b><small>mehr ROAS, wenn man das Budget nach dem Modell umverteilt (typischer Mix, möglich wären +${fmt(R2.o.best, 1)} %)</small></div>` : "") +
+    (tm ? `<div><b>${fmt(tm.factor > 1e4 ? Math.round(tm.factor / 1000) * 1000 : tm.factor)}× schneller</b><small>rechnet die Regression: rund ${fmt(tm.msmp_s * 1000)} Millisekunde statt ${fmt(tm.pymc_s)} Sekunden pro Modell</small></div>` : ""));
+  d3.select("#vs-cap").html(`Die fünf Strategien aus Teil 3 und 4, je ${V.seeds} Durchläufe. Jeder Punkt: die Rendite eines Always-on-Kanals in einem Durchlauf, verglichen mit der Wahrheit. Beide Modelle sehen in jedem Durchlauf exakt dieselben Daten.`);
 
   d3.select("#vs-grid").html(models.map(m => { const M = MODELS[m]; return `<div class="col"><span class="eyebrow" style="color:${css(M.col)};border-color:${css(M.col)}">${M.label}</span>` +
     V.plans.map(p => { const r = S(p.key, m), runs = V.runs[p.key][m];
@@ -1242,33 +1251,40 @@ function renderVersus() {
         AO.flatMap(k => runs[k].map((e, i) => `<i class="hit ${cls(e)}" data-t="${M.label}<br>${p.label} · ${CH[k].label}, Durchlauf ${i + 1}: ${txt(e)}"></i>`)).join("") + `</div></div>`; }).join("") + `</div>`; }).join(""));
   d3.selectAll("#vs-grid .hit").on("mousemove", function (ev) { show(ev, this.dataset.t); }).on("mouseleave", hide);
 
-  d3.select("#vs-table").html(`<table><thead><tr><th>Plan</th><th>Modell</th><th>Fehler</th><th>Vorzeichen richtig</th><th>falsch „gesichert“</th><th>Fehler Flights</th><th>R²</th><th>Divergenzen</th></tr></thead><tbody>` +
-    V.plans.flatMap(p => models.map((m, j) => { const r = S(p.key, m);
-      return `<tr><td style="text-align:left">${j ? "" : p.label}</td><td style="text-align:left;color:${css(MODELS[m].col)}">${MODELS[m].label}</td><td>${fmt(r.err)} %</td><td>${m === "pymc" ? "(immer +)" : fmt(r.sign) + " %"}</td><td style="color:${r.false_sure >= 10 ? "var(--bad)" : "inherit"}">${fmt(r.false_sure)} %</td><td>${fmt(r.flights_err)} %</td><td>${fmt(r.r2, 2)}</td><td>${m === "pymc" ? fmt(r.divergences) : "–"}</td></tr>`; })).join("") + `</tbody></table>`);
+  const hd = models.map(m => `<th style="color:${css(MODELS[m].col)}">${MODELS[m].short}</th>`).join("");
+  const cell = (p, k, f = v => fmt(v) + " %") => models.map(m => `<td>${f(S(p, m)[k])}</td>`).join("");
+  d3.select("#vs-table").html(`<table><thead><tr><th rowspan="2">Plan</th><th colspan="2">Reihenfolge richtig</th><th colspan="2">Bester Kanal erkannt</th><th colspan="2">Fehler Always-on</th><th colspan="2">Fehler TV, OOH</th></tr>
+    <tr>${hd}${hd}${hd}${hd}</tr></thead><tbody>` +
+    V.plans.map(p => `<tr${p.key === pulse ? ' style="font-weight:600"' : ""}><td style="text-align:left">${p.label}</td>${cell(p.key, "order")}${cell(p.key, "best")}${cell(p.key, "err")}${cell(p.key, "flights_err")}</tr>`).join("") + `</tbody></table>`);
 
-  const o = S(pulse, "msmp_v3"), f = S(pulse, "msmp"), oc = S(V.plans[3].key, "msmp_v3"), fc = S(V.plans[3].key, "msmp");
-  const row = (lab, v) => `<div class="endrow"><b>${lab}</b>${v.map(x => `<span>${fmt(x)}</span>`).join("")}</div>`;
-  d3.select("#vs-bug").html(`<h3>Ein Fehler in unserem eigenen Werkzeug</h3>
-    <p>msmp verteilt jede Werbewoche auf die Folgewochen (die Nachwirkung) und skaliert so, dass in der Summe genau der Spend herauskommt. Am Ende der Daten fehlen aber Folgewochen, also wurde die Wirkung in die wenigen verbleibenden gepresst. Bei gleichbleibend CHF 100 pro Woche sah das Modell in den letzten acht Wochen:</p>
-    ${row("bisher", V.adstock_end.v3)}${row("korrigiert", V.adstock_end.v3f)}
-    <p>Am Schluss scheint doppelt so viel Werbedruck, ohne dass die Downloads steigen. Die Regression folgert daraus, der Kanal wirke kaum oder negativ. Mit dem Pausen-Plan stimmte das Vorzeichen deshalb nur in ${fmt(o.sign)} % statt ${fmt(f.sign)} % der Fälle, bei gegenläufigen Verschiebungen wies es ${fmt(oc.false_sure)} % der Effekte fälschlich als gesichert aus (korrigiert: ${fmt(fc.false_sure)} %).</p>
-    <p>Die Korrektur normiert jede Werbewoche über ihre ganze Nachwirkung, egal wie viel davon noch in den Daten liegt. Sie ist seit Dezember 2026 in msmp, alle Ergebnisse auf dieser Seite ausser dieser Gegenüberstellung sind damit gerechnet.</p>`);
+  if (V.roas) {
+    const tilts = [...new Set(V.roas.map(r => r.tilt))], mix = { 0.2: "typischer Mix", 0.4: "deutlich schiefer Mix" };
+    d3.select("#vs-roas").html(`<h3 style="margin-top:22px">Budget nach dem Modell umverteilt</h3><p class="cap">Pausen-Plan, ${V.roas[0].n} Durchläufe: Jedes Modell verteilt dasselbe Budget nach seinen Response Curves neu. Gemessen wird an der Wahrheit, wie viel mehr Downloads das bringt (Median, in Klammern das mittlere Drittel der Durchläufe), und wie oft die Umverteilung Geld verliert.</p>
+      <div class="tw"><table><thead><tr><th>Mix</th><th style="color:${css(MODELS.msmp.col)}">Regression</th><th style="color:${css(MODELS.pymc.col)}">Volles Bayes</th><th>bestmöglich</th></tr></thead><tbody>` +
+      tilts.map(t => { const r = roas(t); const f = x => `+${fmt(x.median, 1)} % <small>(${fmt(x.p25, 1)} bis ${fmt(x.p75, 1)})</small>${x.loss ? ` · ${fmt(x.loss)} % Verlust` : ""}`;
+        return `<tr><td style="text-align:left">${mix[t] || t}</td><td>${f(r.o)}</td><td>${f(r.b)}</td><td>+${fmt(r.o.best, 1)} %</td></tr>`; }).join("") + `</tbody></table></div>`);
+  }
 
-  const p = S(pulse, "pymc"), pf = S(flat, "pymc"), mf = S(flat, "msmp"), dec = V.decay[pulse];
-  d3.select("#vs-pymc").html(`<h3>Was volles Bayes bringt, und was nicht</h3>
-    <p><b>Mit Variation ist pymc-marketing klar besser.</b> Beim Pausen-Plan liegt es bei ${fmt(p.err)} % statt ${fmt(f.err)} % Fehler, bei TV und OOH in allen Plänen bei rund ${fmt(p.flights_err)} % statt ${fmt(f.flights_err)} %. Es schätzt die Sättigung als S-Kurve, statt sie per Logarithmus anzunehmen, und findet die Nachwirkung von TV (wahr ${fmt(CH.tv.decay * 100)} %, geschätzt ${fmt(dec.tv * 100)} % Verlust pro Woche) und SEA (${fmt(CH.sea.decay * 100)} % / ${fmt(dec.sea * 100)} %).</p>
-    <p><b>Ohne Variation ist es nicht besser, eher schlechter</b>: ${fmt(pf.err)} % Fehler bei gleichbleibenden Budgets (msmp: ${fmt(mf.err)} %). Wo die Daten nichts hergeben, bestimmt der Prior das Ergebnis, und die Standard-Priors erlauben grosse Effekte. Weil Medienwirkung dort per Annahme positiv ist, gibt es nie ein falsches Vorzeichen und nie „falsch gesichert“. Der Fehler versteckt sich in der Grösse, mehrfach überschätzt statt negativ.</p>
-    <p>Der Preis: rund 20 Sekunden Rechenzeit pro Modell statt Sekundenbruchteile, und ohne Pausen meldet der Sampler regelmässig Divergenzen (Median ${fmt(pf.divergences)} pro Lauf). Gerechnet mit pymc-marketing 1.5, Standard-Priors, geometrischem Adstock bis 8 Wochen und logistischer Sättigung, ohne jedes Tuning auf die Wahrheit.</p>`);
+  d3.select("#vs-cost").html(`<h3>Gleiche Entscheidung, ein Bruchteil der Rechenzeit</h3>
+    <p>Mit Pausen reiht die Regression die Always-on-Kanäle in ${fmt(o.order)} % der Fälle richtig, das volle Bayes-Modell in ${fmt(b.order)} %. Den besten Kanal finden beide fast immer (${fmt(o.best)} % / ${fmt(b.best)} %).${R2 && R2.o ? ` Verteilt man das Budget nach dem Modell um, holt die Regression +${fmt(R2.o.median, 1)} % ROAS, das Bayes-Modell +${fmt(R2.b.median, 1)} %.` : ""} Für die Frage, wohin das Geld soll, kommen beide zum selben Ergebnis.</p>
+    ${tm ? `<p>Der Unterschied liegt im Aufwand: Ein Regressionsmodell rechnet in rund ${fmt(tm.msmp_s * 1000)} Millisekunde, ein Bayes-Modell braucht ${fmt(tm.pymc_s)} Sekunden, über ${fmt(Math.floor(tm.factor / 10000) * 10000)}-mal so lang. Das zählt, wo viele Modelle nötig sind: Varianten durchprobieren, jede Woche neu rechnen, Simulationen wie diese. Hinter dieser Seite stehen ${fmt(tm.fits)} Wochenmodelle: mit der Regression ${fmt(tm.seconds_msmp)} Sekunden Rechenzeit, mit dem Bayes-Modell rund ${fmt(tm.hours_pymc)} Stunden auf einem Prozessorkern.</p>` : ""}
+    <p>Ohne Variation hilft keines der beiden: Bei gleichbleibenden Budgets liegen die Regression bei ${fmt(of.err)} %, das Bayes-Modell bei ${fmt(bf.err)} % Fehler.</p>`);
 
-  const best = S(pulse, "pymc");
-  d3.select("#why-lede").html(`msmp ist im Kern eine gewöhnliche Regression (OLS): Die Priors sind so breit, dass die Schätzung exakt dieselbe ist. Trotzdem liegt sie mit Pausen bei ${fmt(f.err)} %, und das volle Bayes-Modell holt daraus nur noch ${fmt(f.err - best.err)} Prozentpunkte. Der Plan macht den grossen Unterschied, das Modell den kleinen:`);
-  d3.select("#why-factor").html(`<div><b>${fmt(mf.err / f.err, 0)}×</b><small>weniger Fehler durch den Plan: msmp gleichbleibend ${fmt(mf.err)} % → mit Pausen ${fmt(f.err)} %</small></div>
-    <div><b>${fmt(f.err / best.err, 1)}×</b><small>weniger Fehler durch das Modell: msmp ${fmt(f.err)} % → pymc-marketing ${fmt(best.err)} %, beide mit Pausen</small></div>`);
+  const dec = V.decay[pulse];
+  d3.select("#vs-pymc").html(`<h3>Wo volles Bayes besser ist</h3>
+    <p><b>Bei der genauen Höhe.</b> Mit Pausen liegt es bei ${fmt(b.err)} % statt ${fmt(o.err)} % Fehler, bei TV und OOH bei ${fmt(b.flights_err)} % statt ${fmt(o.flights_err)} %. Es schätzt die Sättigung als S-Kurve, statt sie per Logarithmus anzunehmen, und findet die Nachwirkung selbst, etwa bei TV (wahr ${fmt(CH.tv.decay * 100)} %, geschätzt ${fmt(dec.tv * 100)} % Verlust pro Woche). Wer Budgets weit über das Bekannte hinaus plant, etwa TV verdreifachen, profitiert davon.</p>
+    ${R2 && R2.o ? `<p><b>Bei der Erwartung.</b> Vor dem Umverteilen verspricht die Regression +${fmt(R2.o.promised, 0)} % ROAS und liefert +${fmt(R2.o.median, 1)} %. Das Bayes-Modell verspricht +${fmt(R2.b.promised, 0)} % und liefert +${fmt(R2.b.median, 1)} %. Wohin das Geld soll, wissen beide; wie viel es bringt, schätzt das Bayes-Modell realistischer ein.</p>` : ""}
+    <p><b>Nicht ohne Variation.</b> Wo die Daten nichts hergeben, bestimmen die Annahmen (Priors) das Ergebnis. Die Standard-Annahmen erlauben grosse Effekte und erzwingen positive Wirkung: Das Modell überschätzt dann, statt Unsicherheit zu zeigen.</p>
+    <p class="cap">pymc-marketing 1.5 mit Standard-Priors, geometrischer Nachwirkung bis 8 Wochen und logistischer Sättigung, 4 Ketten à 500 Draws, ohne Tuning auf die Wahrheit.</p>`);
+
+  d3.select("#why-lede").html(`Die Regression liegt mit Pausen bei ${fmt(o.err)} % Fehler, das volle Bayes-Modell holt daraus noch ${fmt(o.err - b.err)} Prozentpunkte. Der Plan macht den grossen Unterschied, das Modell den kleinen:`);
+  d3.select("#why-factor").html(`<div><b>${fmt(of.err / o.err, 0)}×</b><small>weniger Fehler durch den Plan: gleichbleibend ${fmt(of.err)} % → mit Pausen ${fmt(o.err)} %</small></div>
+    <div><b>${fmt(o.err / b.err, 1)}×</b><small>weniger Fehler durch das Modell: Regression ${fmt(o.err)} % → volles Bayes ${fmt(b.err)} %, beide mit Pausen</small></div>`);
   d3.select("#why-list").html(`
-    <div><b>Die Grundform stimmt.</b> Die Wahrheit ist eine Summe: Grundniveau plus Saison plus ein Beitrag pro Kanal plus Zufall, der jede Woche unabhängig ist. Sobald jeder Kanal transformiert ist (Nachwirkung, Sättigung), ist das eine lineare Regression. Wären die Transformationen exakt richtig, gäbe es keine genauere unverzerrte Schätzung als die Kleinste-Quadrate-Lösung (Gauss-Markov). Sie sind nur Näherungen, aber gute: Der Fehler, den sie verursachen, ist kleiner als der aus fehlender Schwankung. Ein Bayes-Modell mit flachen Priors landet beim selben Ergebnis, weil die Daten allein entscheiden.</div>
-    <div><b>Die Nachwirkung muss nicht genau stimmen.</b> Die Rendite eines Kanals ist eine Summe über zwei Jahre. Ob ein Download in der Werbewoche oder drei Wochen später kommt, ändert diese Summe kaum. msmp rechnet bei Social mit 30 % Verlust pro Woche statt der wahren 60 %, und trotzdem stimmt die Grössenordnung.</div>
-    <div><b>Der Logarithmus reicht im genutzten Bereich.</b> Zwischen null und dem heutigen Budget krümmen sich Logarithmus und S-Kurve ähnlich. Daneben liegt er erst bei Budgets, die nie gefahren wurden: Bei dreifachem Budget überschätzt msmp die Wirkung der Always-on-Kanäle etwa um das Doppelte (siehe Response Curves in Teil 4). Hier, und bei TV und OOH mit ihren grossen Budgetsprüngen, holt das Bayes-Modell mit seiner geschätzten Sättigung am meisten heraus.</div>
-    <div><b>Entscheidend ist die Schwankung im Signal.</b> Bei gleichbleibenden Budgets schwankt das, was ein Always-on-Kanal ins Modell bringt, innerhalb der zwei Jahre nur um ${fmt(V.signal[flat], 0)} %. Von einer Konstanten lässt sich das Grundniveau nicht unterscheiden, egal mit welcher Methode. Mit Pausen schwankt es um ${fmt(V.signal[pulse], 0)} %. Die Unsicherheit einer Regression sinkt im gleichen Verhältnis: Bei ${fmt(V.signal[pulse] / V.signal[flat], 0)}-mal mehr Schwankung wird die Schätzung entsprechend schärfer. Ein besseres Modell kann fehlende Schwankung nicht ersetzen, nur mit Annahmen auffüllen.</div>`);
+    <div><b>Die Grundform stimmt.</b> Die Wahrheit ist eine Summe: Grundniveau plus Saison plus ein Beitrag pro Kanal plus Zufall, der jede Woche unabhängig ist. Sobald jeder Kanal transformiert ist (Nachwirkung, Sättigung), ist das eine lineare Regression. Wären die Transformationen exakt richtig, gäbe es keine genauere unverzerrte Schätzung als die Kleinste-Quadrate-Lösung (Gauss-Markov). Sie sind nur Näherungen, aber gute: Der Fehler, den sie verursachen, ist kleiner als der aus fehlender Schwankung.</div>
+    <div><b>Die Nachwirkung muss nicht genau stimmen.</b> Die Rendite eines Kanals ist eine Summe über zwei Jahre. Ob ein Download in der Werbewoche oder drei Wochen später kommt, ändert diese Summe kaum. Die Regression rechnet bei Social mit 30 % Verlust pro Woche statt der wahren 60 %, und trotzdem stimmt die Grössenordnung.</div>
+    <div><b>Der Logarithmus reicht im genutzten Bereich.</b> Zwischen null und dem heutigen Budget krümmen sich Logarithmus und S-Kurve ähnlich, und genau dort wird umverteilt. Daneben liegt er erst bei Budgets, die nie gefahren wurden: Bei dreifachem Budget überschätzt die Regression die Wirkung der Always-on-Kanäle etwa um das Doppelte (siehe Response Curves in Teil 4).</div>
+    <div><b>Entscheidend ist die Schwankung im Signal.</b> Bei gleichbleibenden Budgets schwankt das, was ein Always-on-Kanal ins Modell bringt, innerhalb der zwei Jahre nur um ${fmt(V.signal[flat], 0)} %. Von einer Konstanten lässt sich das Grundniveau nicht unterscheiden, egal mit welcher Methode. Mit Pausen schwankt es um ${fmt(V.signal[pulse], 0)} %, und die Schätzung wird entsprechend schärfer. Ein besseres Modell kann fehlende Schwankung nicht ersetzen, nur mit Annahmen auffüllen.</div>`);
 }
 
 function renderAll() { renderHero(); renderProblem(); renderModelPart(); renderLab(); renderCalendar(); renderGrid(); renderSpeed(); renderCalc(); renderSmall(); renderVersus(); }

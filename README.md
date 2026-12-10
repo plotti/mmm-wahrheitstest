@@ -51,7 +51,7 @@ cd mmm-wahrheitstest
 uv run wahrheitstest          # alle Studien (~30 s mit 8 Kernen) und docs/index.html
 uv run wahrheitstest --site   # nur die Seite aus results/ neu bauen
 uv run --extra pymc wahrheitstest --models  # msmp gegen pymc-marketing (Kernpläne, 20 Seeds, ~30 min)
-uv run wahrheitstest --models msmp,msmp_v3   # nur die msmp-Varianten neu, pymc-Läufe bleiben
+uv run wahrheitstest --models msmp            # nur msmp neu, pymc-Läufe bleiben
 uv run pytest
 ```
 
@@ -99,35 +99,43 @@ Daten und eine Modellform, die die Wirklichkeit nur annähert.
 über die *restliche* Datenreihe dem Impuls entspricht. Am Ende der Daten wird die Nachwirkung dadurch aufgebläht
 (konstanter Spend 100, decay 0.3: die letzte Woche steht bei 204). Mit dem Pausen-Plan stimmte das Vorzeichen deshalb
 nur in 76 % statt 99 % der Fälle. `adstockv3f` normiert jeden Impuls über sein ganzes Profil und ist seit Dezember 2026
-in msmp. Alle Ergebnisse oben sind damit gerechnet; die alte Fassung läuft in der Modell-Gegenüberstellung als
-`msmp_v3` mit.
+in msmp. Alle Ergebnisse sind damit gerechnet; die alte Fassung lässt sich mit
+`wahrheitstest --models msmp_v3` zum Vergleich rechnen.
 
-### Der Herausforderer: volles Bayes mit pymc-marketing
+### Reicht eine einfache Regression? msmp gegen volles Bayes (pymc-marketing)
 
 `pymc_mmm.py` rechnet dieselben Daten mit dem MMM von [pymc-marketing](https://www.pymc-marketing.io) (geometrischer
 Adstock bis 8 Wochen, logistische Sättigung, Saison als Kontrolle), so wie man es out of the box bekommt: mit den
 Default-Priors, Nachwirkung und Sättigung pro Kanal mitgeschätzt, Posterior per NUTS (4 Ketten à 500 Draws).
-Medienwirkungen sind dort per Prior positiv; ein falsches Vorzeichen ist also ausgeschlossen. Daten sind dieselben
-Simulationen (gleiche Seeds) wie für msmp, nur die fünf Kernpläne mit 20 Durchläufen, weil ein Fit rund 20 s statt
-0.2 s dauert.
+Gleiche Simulationen (gleiche Seeds) wie für msmp, die fünf Kernpläne mit je 20 Durchläufen.
 
-| Budgetplan (20 Durchläufe) | msmp bisher (adstockv3) | msmp korrigiert | pymc-marketing | Flights: msmp / pymc |
+| Budgetplan (20 Durchläufe) | Reihenfolge richtig | Bester Kanal erkannt | Fehler Always-on | Fehler TV, OOH |
 |---|---|---|---|---|
-| gleichbleibend | 400 % | 539 % | 478 % | 31 % / 15 % |
-| ±20 % zufällig | 140 % | 118 % | 323 % | 31 % / 14 % |
-| ±50 % zufällig | 84 % | 69 % | 53 % | 33 % / 14 % |
-| ±20 % gegenläufig | 152 % | 118 % | 388 % | 31 % / 15 % |
-| **4 Wochen Pause pro Kanal und Jahr** | 53 % | **48 %** | **29 %** | 33 % / 12 % |
+| | Regression / Bayes | Regression / Bayes | Regression / Bayes | Regression / Bayes |
+| gleichbleibend | 47 % / 33 % | 35 % / 10 % | 539 % / 478 % | 31 % / 15 % |
+| ±20 % zufällig | 52 % / 53 % | 40 % / 60 % | 118 % / 323 % | 31 % / 14 % |
+| ±50 % zufällig | 67 % / 62 % | 55 % / 65 % | 69 % / 53 % | 33 % / 14 % |
+| ±20 % gegenläufig | 73 % / 32 % | 35 % / 5 % | 118 % / 388 % | 31 % / 15 % |
+| **4 Wochen Pause pro Kanal und Jahr** | **90 % / 80 %** | **95 % / 100 %** | **48 % / 29 %** | **33 % / 12 %** |
 
-Typischer Fehler der Kanal-Rendite bei Social, SEA und Display. Ohne Variation ist auch volles Bayes blind; es
-überschätzt dann systematisch, weil die Default-Priors grosse Effekte zulassen und Medienwirkung positiv erzwingen.
-Mit Pausen und bei den Flights holt es deutlich mehr heraus, weil es die Sättigungskurve schätzt statt sie
-anzunehmen.
+Reihenfolge: Anteil der Paare von Always-on-Kanälen, die nach geschätzter Rendite richtig geordnet sind.
+
+Budget nach dem Modell umverteilt (Pausen-Plan, 20 Durchläufe, gemessen an der Wahrheit): beim typischen Mix
+**+9.5 %** ROAS mit der Regression, **+8.6 %** mit vollem Bayes (möglich: +10.3 %), beim deutlich schiefen Mix
++16.4 % / +16.1 % (möglich: +17.7 %), in keinem Durchlauf ein Verlust. Versprochen hatte die Regression vorab
++28 %, das Bayes-Modell +9 %: Wohin das Geld soll, wissen beide, wie viel es bringt, schätzt Bayes realistischer.
+
+**Fazit:** Mit Pausen trifft die Regression dieselben Entscheidungen wie das volle Bayes-Modell (welcher Kanal
+besser ist, wohin das Budget soll) und rechnet dabei rund 1 ms statt 23 s pro Modell. Für die rund 2'800
+Wochenmodelle dieser Studie sind das wenige Sekunden statt rund 18 Stunden auf einem Kern. Volles Bayes ist bei der
+genauen Höhe präziser, vor allem bei TV und OOH, weil es die Sättigungskurve schätzt statt sie anzunehmen; das zählt,
+wenn man weit über bekannte Budgets hinaus plant. Ohne Variation hilft keines der beiden; das Bayes-Modell
+überschätzt dann sogar systematisch, weil die Default-Priors grosse, positive Effekte zulassen.
 
 ### Warum kommt eine gewöhnliche Regression so weit?
 
-Der Plan macht den grossen Unterschied, das Modell den kleinen: Pausen senken den Fehler von msmp um den Faktor 11
-(539 % → 48 %), das volle Bayes-Modell danach noch um den Faktor 1.7 (48 % → 29 %).
+Der Plan macht den grossen Unterschied, das Modell den kleinen: Pausen senken den Fehler der Regression um den
+Faktor 11 (539 % → 48 %), das volle Bayes-Modell danach noch um den Faktor 1.7 (48 % → 29 %).
 
 1. **Die Grundform stimmt.** Die Wahrheit ist additiv (Grundniveau + Saison + Kanäle + unabhängiger Zufall). Nach der
    Transformation pro Kanal ist das eine lineare Regression; bei exakter Form wäre OLS die genaueste unverzerrte
